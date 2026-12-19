@@ -1,0 +1,16 @@
+<footer>
+  <span>{{ pages() }} {{ pages() === 1 ? 'página' : 'páginas' }}</span>
+  <span>{{ words() }} {{ words() === 1 ? 'palavra' : 'palavras' }}</span>
+  <span class="fill"></span>
+  <label>
+    Zoom
+    <input
+      type="range"
+      min="50"
+      max="150"
+      step="10"
+      [value]="zoom()"
+      (input)="zoomChange.emit(+$any($event.target).value)" />
+  </label>
+  <button type="button" title="Voltar para 100%" (click)="zoomChange.emit(100)">{{ zoom() }}%</button>
+</footer>

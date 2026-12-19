@@ -1,0 +1,16 @@
+:host { display: block; flex: none; }
+footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 12px;
+  border-top: 1px solid #dce4ef;
+  background: #fff;
+  font: 12px 'Segoe UI', system-ui, sans-serif;
+  color: #354c67;
+}
+.fill { flex: 1; }
+label { display: flex; gap: 5px; align-items: center; }
+input { width: min(20vw, 120px); accent-color: #215a9f; }
+button { border: 1px solid #dce4ef; background: white; border-radius: 4px; cursor: pointer; padding: 3px 6px; color: inherit; }
+@media print { :host { display: none !important; } }

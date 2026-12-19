@@ -1,0 +1,467 @@
+<header class="titlebar">
+  <div class="qat" role="toolbar" aria-label="Acesso rápido">
+    <button
+        type="button"
+        class="qb"
+        title="Salvar como PDF (Ctrl+S)"
+        aria-label="Salvar como PDF"
+        (mousedown)="$event.preventDefault()"
+        (click)="command('savePdf')"><app-icon name="save" [size]="16" /></button>
+    <button
+        type="button"
+        class="qb"
+        title="Desfazer (Ctrl+Z)"
+        aria-label="Desfazer"
+        [disabled]="mode() !== 'edit'"
+        (mousedown)="$event.preventDefault()"
+        (click)="command('undo')"><app-icon name="undo" [size]="16" /></button>
+    <button
+        type="button"
+        class="qb"
+        title="Refazer (Ctrl+Y)"
+        aria-label="Refazer"
+        [disabled]="mode() !== 'edit'"
+        (mousedown)="$event.preventDefault()"
+        (click)="command('redo')"><app-icon name="redo" [size]="16" /></button>
+  </div>
+  <input class="doc-title" aria-label="Nome do documento" [value]="title()" (input)="titleChange.emit($any($event.target).value)" />
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Guias do editor" (keydown)="onTabKeydown($event)">
+  @for (t of tabs; track t.key) {
+    <button
+        type="button"
+        class="tab"
+        [class.file]="t.key === 'file'"
+        role="tab"
+        [attr.aria-selected]="tab() === t.key"
+        [attr.tabindex]="tab() === t.key ? 0 : -1"
+        (mousedown)="$event.preventDefault()"
+        (click)="select(t.key)">{{ t.label }}</button>
+  }
+</nav>
+
+<section class="ribbon" role="tabpanel" aria-label="Comandos">
+  @switch (tab()) {
+    @case ('file') {
+      <div class="group">
+        <div class="buttons">
+          <button type="button" class="rb" (click)="command('new')"><app-icon name="new" [size]="28" /><span>Novo</span></button>
+          <button type="button" class="rb" (click)="command('savePdf')"><app-icon name="pdf" [size]="28" /><span>Salvar PDF</span></button>
+          <button type="button" class="rb" (click)="command('print')"><app-icon name="print" [size]="28" /><span>Imprimir</span></button>
+        </div>
+        <div class="label">Documento</div>
+      </div>
+      <div class="group">
+        <div class="buttons">
+          <button type="button" class="rb" (click)="command('sample')"><app-icon name="sample" [size]="28" /><span>Exemplo</span></button>
+        </div>
+        <div class="label">Modelos</div>
+      </div>
+      <div class="group">
+        <div class="buttons">
+          <button type="button" class="rb" (click)="command('openJson')"><app-icon name="open" [size]="28" /><span>Abrir JSON</span></button>
+          <button type="button" class="rb" (click)="command('saveJson')"><app-icon name="json" [size]="28" /><span>Salvar JSON</span></button>
+        </div>
+        <div class="label">Dados</div>
+      </div>
+    }
+
+    @case ('home') {
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons stack">
+          <div class="row">
+            <select class="combo font" aria-label="Fonte" title="Fonte" (change)="command('font', $any($event.target).value)">
+              <option value="" [selected]="!fonts.includes(fontName())" hidden></option>
+              @for (f of fonts; track f) {
+                <option [value]="f" [selected]="f === fontName()">{{ f }}</option>
+              }
+            </select>
+            <select class="combo size" aria-label="Tamanho da fonte" title="Tamanho da fonte" (change)="command('size', $any($event.target).value)">
+              <option value="" [selected]="!fontSize()" hidden></option>
+              @for (s of sizes; track s.value) {
+                <option [value]="s.value" [selected]="s.value === fontSize()">{{ s.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="row">
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['bold']"
+                title="Negrito (Ctrl+B)"
+                aria-label="Negrito"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('bold')"><app-icon name="bold" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['italic']"
+                title="Itálico (Ctrl+I)"
+                aria-label="Itálico"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('italic')"><app-icon name="italic" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['underline']"
+                title="Sublinhado (Ctrl+U)"
+                aria-label="Sublinhado"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('underline')"><app-icon name="underline" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['strikeThrough']"
+                title="Tachado"
+                aria-label="Tachado"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('strikeThrough')"><app-icon name="strike" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['subscript']"
+                title="Subscrito"
+                aria-label="Subscrito"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('subscript')"><app-icon name="subscript" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['superscript']"
+                title="Sobrescrito"
+                aria-label="Sobrescrito"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('superscript')"><app-icon name="superscript" /></button>
+            <span class="sep"></span>
+            <button
+                type="button"
+                class="rs tinted"
+                style="--tint:#ffe600"
+                title="Cor de realce do texto"
+                aria-label="Cor de realce do texto"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('highlight')"><app-icon name="highlight" /></button>
+            <label class="rs tinted" style="--tint:var(--font-color,#c00000)" title="Cor da fonte" aria-label="Cor da fonte">
+              <app-icon name="fontColor" />
+              <input
+                  type="color"
+                  value="#c00000"
+                  aria-label="Cor da fonte"
+                  (input)="$any($event.target).parentElement.style.setProperty('--font-color', $any($event.target).value)"
+                  (change)="command('color', $any($event.target).value)"/>
+            </label>
+            <button
+                type="button"
+                class="rs"
+                title="Limpar toda a formatação"
+                aria-label="Limpar toda a formatação"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('clear')"><app-icon name="clear" /></button>
+          </div>
+        </div>
+        <div class="label">Fonte</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons stack">
+          <div class="row">
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['insertUnorderedList']"
+                title="Marcadores"
+                aria-label="Marcadores"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('insertUnorderedList')"><app-icon name="bullets" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['insertOrderedList']"
+                title="Numeração"
+                aria-label="Numeração"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('insertOrderedList')"><app-icon name="numbering" /></button>
+            <span class="sep"></span>
+            <button
+                type="button"
+                class="rs"
+                title="Diminuir recuo"
+                aria-label="Diminuir recuo"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('outdent')"><app-icon name="outdent" /></button>
+            <button
+                type="button"
+                class="rs"
+                title="Aumentar recuo"
+                aria-label="Aumentar recuo"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('indent')"><app-icon name="indent" /></button>
+          </div>
+          <div class="row">
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['justifyLeft']"
+                title="Alinhar à esquerda (Ctrl+L)"
+                aria-label="Alinhar à esquerda"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('justifyLeft')"><app-icon name="alignLeft" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['justifyCenter']"
+                title="Centralizar (Ctrl+E)"
+                aria-label="Centralizar"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('justifyCenter')"><app-icon name="alignCenter" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['justifyRight']"
+                title="Alinhar à direita (Ctrl+R)"
+                aria-label="Alinhar à direita"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('justifyRight')"><app-icon name="alignRight" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['justifyFull']"
+                title="Justificar (Ctrl+J)"
+                aria-label="Justificar"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('justifyFull')"><app-icon name="alignJustify" /></button>
+            <span class="sep"></span>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['lineHeight1']"
+                title="Espaçamento entre linhas: 1,0"
+                aria-label="Espaçamento entre linhas 1,0"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('lineHeight', '1')"><app-icon name="lineHeight1" /></button>
+            <button
+                type="button"
+                class="rs"
+                [class.on]="state()['lineHeight15']"
+                title="Espaçamento entre linhas: 1,5"
+                aria-label="Espaçamento entre linhas 1,5"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('lineHeight', '1.5')"><app-icon name="lineHeight15" /></button>
+          </div>
+        </div>
+        <div class="label">Parágrafo</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons gallery" role="group" aria-label="Estilos">
+          @for (s of styles; track s.value) {
+            <button
+                type="button"
+                class="style"
+                [class.on]="blockFormat() === s.value"
+                [attr.data-style]="s.value"
+                [title]="s.label"
+                (mousedown)="$event.preventDefault()"
+                (click)="command('format', s.value)">{{ s.label }}</button>
+          }
+        </div>
+        <div class="label">Estilos</div>
+      </fieldset>
+
+      <div class="group">
+        <form class="buttons find" (submit)="$event.preventDefault(); search.emit(query.value)">
+          <input #query type="search" class="find-input" aria-label="Localizar no documento" placeholder="Localizar" />
+          <button
+              type="submit"
+              class="rs"
+              title="Localizar próximo"
+              aria-label="Localizar próximo"
+              (mousedown)="$event.preventDefault()"><app-icon name="find" /></button>
+        </form>
+        <span class="message" aria-live="polite">{{ status() }}</span>
+        <div class="label">Edição</div>
+      </div>
+    }
+
+    @case ('insert') {
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              title="Inserir quebra de página (Ctrl+Enter)"
+              (mousedown)="$event.preventDefault()"
+              (click)="command('pageBreak')"><app-icon name="pageBreak" [size]="28" /><span>Quebra de Página</span></button>
+        </div>
+        <div class="label">Páginas</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <div class="anchor">
+            <button
+                type="button"
+                class="rb"
+                title="Inserir tabela"
+                aria-haspopup="true"
+                [attr.aria-expanded]="menu() === 'table'"
+                (mousedown)="toggleMenu('table', $event)">
+                  <app-icon name="table" [size]="28" />
+                  <span>Tabela <app-icon name="caret" [size]="10" /></span></button>
+            @if (menu() === 'table') {
+              <div class="drop table-drop" (mouseleave)="tableHover.set({ cols: 0, rows: 0 })">
+                <div
+                    class="drop-title">
+                      {{ tableHover().cols > 0 ? tableHover().cols + ' × ' + tableHover().rows + ' Tabela' : 'Inserir Tabela' }}</div>
+                <div class="table-grid" role="grid" aria-label="Selecionar tamanho da tabela">
+                  @for (r of tableRows; track r) {
+                    @for (c of tableCols; track c) {
+                      <button
+                          type="button"
+                          class="cell"
+                          [class.on]="tableHover().rows >= r && tableHover().cols >= c"
+                          [attr.aria-label]="c + ' × ' + r"
+                          (mouseenter)="tableHover.set({ cols: c, rows: r })"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="command('table', c + 'x' + r)"></button>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="label">Tabelas</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              title="Inserir imagem do computador"
+              (mousedown)="$event.preventDefault()"
+              (click)="command('image')"><app-icon name="image" [size]="28" /><span>Imagem</span></button>
+        </div>
+        <div class="label">Ilustrações</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              title="Inserir link"
+              (mousedown)="$event.preventDefault()"
+              (click)="command('link')"><app-icon name="link" [size]="28" /><span>Link</span></button>
+        </div>
+        <div class="label">Links</div>
+      </fieldset>
+
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              title="Inserir linha horizontal"
+              (mousedown)="$event.preventDefault()"
+              (click)="command('rule')"><app-icon name="rule" [size]="28" /><span>Linha Horizontal</span></button>
+        </div>
+        <div class="label">Símbolos</div>
+      </fieldset>
+    }
+
+    @case ('layout') {
+      <fieldset class="group" [disabled]="mode() !== 'edit'">
+        <div class="buttons">
+          <div class="anchor">
+            <button
+                type="button"
+                class="rb"
+                title="Colunas"
+                aria-haspopup="true"
+                [attr.aria-expanded]="menu() === 'columns'"
+                (mousedown)="toggleMenu('columns', $event)">
+                  <app-icon name="columns" [size]="28" />
+                  <span>Colunas <app-icon name="caret" [size]="10" /></span></button>
+            @if (menu() === 'columns') {
+              <div class="drop list-drop">
+                @for (n of columnPresets; track n) {
+                  <button
+                      type="button"
+                      class="item"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="command('columns', '' + n)">
+                        <app-icon [name]="'columns' + n" [size]="24" />
+                        <span>{{ n === 2 ? 'Duas' : n === 3 ? 'Três' : 'Quatro' }}</span></button>
+                }
+              </div>
+            }
+          </div>
+          <div class="anchor">
+            <button
+                type="button"
+                class="rb"
+                title="Quebras"
+                aria-haspopup="true"
+                [attr.aria-expanded]="menu() === 'breaks'"
+                (mousedown)="toggleMenu('breaks', $event)">
+                  <app-icon name="breaks" [size]="28" />
+                  <span>Quebras <app-icon name="caret" [size]="10" /></span></button>
+            @if (menu() === 'breaks') {
+              <div class="drop list-drop">
+                <button
+                    type="button"
+                    class="item"
+                    (mousedown)="$event.preventDefault()"
+                    (click)="command('pageBreak')"><app-icon name="pageBreak" [size]="24" /><span>Página</span></button>
+                <button
+                    type="button"
+                    class="item"
+                    [disabled]="!canBreakColumn()"
+                    [title]="canBreakColumn() ? '' : 'Posicione o cursor em uma coluna que tenha outra coluna depois dela'"
+                    (mousedown)="$event.preventDefault()"
+                    (click)="command('columnBreak')"><app-icon name="columnBreak" [size]="24" /><span>Coluna</span></button>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="label">Configurar Página</div>
+      </fieldset>
+    }
+
+    @case ('view') {
+      <div class="group">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              [class.on]="mode() === 'edit'"
+              (click)="command('edit')"><app-icon name="edit" [size]="28" /><span>Edição</span></button>
+          <button
+              type="button"
+              class="rb"
+              [class.on]="mode() === 'preview'"
+              (click)="command('preview')"><app-icon name="read" [size]="28" /><span>Leitura</span></button>
+        </div>
+        <div class="label">Modos de Exibição</div>
+      </div>
+      <div class="group">
+        <div class="buttons">
+          <button
+              type="button"
+              class="rb"
+              [class.on]="sidebarOpen()"
+              (click)="command('sidebar')"><app-icon name="panel" [size]="28" /><span>Painel Lateral</span></button>
+          <button
+              type="button"
+              class="rb"
+              [class.on]="mode() === 'json'"
+              (click)="command('json')"><app-icon name="json" [size]="28" /><span>JSON</span></button>
+        </div>
+        <div class="label">Avançado</div>
+      </div>
+    }
+  }
+</section>

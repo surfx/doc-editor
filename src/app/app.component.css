@@ -1,0 +1,632 @@
+.page-sheet, .page-sheet * { box-sizing: border-box; }
+.page-sheet { flex-shrink: 0; }
+.page-content img { max-width: 100%; height: auto; }
+.page-content table { max-width: 100%; }
+@media print { @page { size: A4; margin: 0; } }
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 300px;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sidebar-tabs button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.sidebar-tabs button.active {
+  background: #ffffff;
+  color: #2563eb;
+  border-bottom: 2px solid #2563eb;
+}
+
+.sidebar-section {
+  padding: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.sidebar-section h4 {
+  font-size: 13px;
+  margin-bottom: 10px;
+  color: #334155;
+}
+
+.sidebar-section label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.sidebar-section input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+
+
+
+
+
+.comp-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  margin-bottom: 6px;
+  border: 1px dashed #93c5fd;
+  background: #f8fafc;
+  color: #1e3a8a;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.info-box {
+  margin-top: 12px;
+  padding: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.editor-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.pages-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;
+  align-self: flex-start;
+}
+
+.page-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  padding: 20mm 20mm 16mm 20mm;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  border-radius: 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-sheet-label {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 11px;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.page-content {
+  flex: 1;
+  min-height: 245mm;
+  outline: none;
+  cursor: text;
+}
+
+.page-sheet-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #64748b;
+  text-align: center;
+}
+.page-sheet-header {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.hf {
+  position: relative;
+  min-height: 26px;
+  border-radius: 3px;
+}
+
+.hf p { margin: 0; }
+.hf.hf-empty { border-color: transparent; }
+.hf:hover { outline: 1px dashed #cbd5e1; }
+
+.hf-editor {
+  min-height: 18px;
+  outline: 2px solid #6b7280;
+  outline-offset: 2px;
+  background: #ffffff;
+  cursor: text;
+}
+
+.hf-field {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #e5e7eb;
+  user-select: none;
+}
+
+.hf-content .hf-field,
+.pages-container.preview-mode .hf-field {
+  padding: 0;
+  background: transparent;
+}
+
+.hf-bar {
+  position: absolute;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid #c6c6c6;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+
+.page-sheet-header .hf-bar { top: 100%; margin-top: 8px; }
+.page-sheet-footer .hf-bar { bottom: 100%; margin-bottom: 8px; }
+
+.hf-bar button {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.hf-bar button:hover { background: #e5e7eb; }
+.hf-bar .hf-close { border-color: #374151; background: #374151; color: #ffffff; }
+.hf-bar .hf-close:hover { background: #1f2937; }
+
+.json-panel {
+  width: 100%;
+  max-width: 900px;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 20px;
+  border-radius: 8px;
+  overflow: auto;
+}
+
+.json-panel h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.json-panel pre {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.page-break {
+  display: block;
+  margin: 10px 0;
+  border-top: 1px dashed #94a3b8;
+  color: #64748b;
+  font-size: 10px;
+  text-align: center;
+  padding-top: 4px;
+  user-select: none;
+}
+
+.json-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.json-panel-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-json {
+  border: 1px solid #3b82f6;
+  background: #2563eb;
+  color: #ffffff;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.btn-json.btn-json-secondary {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+/* Menu de contexto da tabela: posicionado na tela onde o usuário clicou com o botão direito */
+.context-menu {
+  position: fixed;
+  min-width: 190px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  padding: 6px 0;
+  z-index: 10001;
+  user-select: none;
+}
+
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: #262626;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.context-menu button app-icon {
+  color: #374151;
+}
+
+.context-menu button:hover {
+  background: #e5e7eb;
+}
+
+.context-menu hr {
+  border: 0;
+  border-top: 1px solid #e1e1e1;
+  margin: 4px 0;
+}
+
+.context-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: transparent;
+}
+
+.floating-toolbar {
+  position: fixed;
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  background: #ffffff;
+  border: 1px solid #c6c6c6;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+}
+
+.link-toolbar .link-url {
+  max-width: 240px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #374151;
+  text-decoration: underline;
+}
+
+.floating-toolbar .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #374151;
+  border-radius: 3px;
+}
+
+.floating-toolbar .icon-btn:hover {
+  background: #e5e7eb;
+  border-color: #c3d4ec;
+}
+
+.floating-toolbar .icon-btn.danger {
+  color: #c42b1c;
+}
+
+.floating-toolbar .icon-btn.danger:hover {
+  background: #fde7e9;
+  border-color: #f4b5ba;
+}
+
+.floating-sep {
+  width: 1px;
+  height: 18px;
+  background: #d4d4d4;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10020;
+  padding: 16px;
+}
+
+.modal-card {
+  width: min(420px, 100%);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+  padding: 20px;
+}
+
+.modal-card h3 {
+  font-size: 16px;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.modal-card p {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-modal-secondary {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-modal-secondary:hover {
+  background: #e2e8f0;
+}
+
+.modal-form { display: flex; flex-direction: column; gap: 10px; }
+.modal-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #475569; }
+.modal-form input {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #0f172a;
+}
+.modal-form input:focus { outline: 2px solid #6b7280; outline-offset: 0; border-color: #6b7280; }
+.modal-form .modal-actions { margin-top: 6px; }
+.modal-error { color: #b91c1c !important; }
+
+.btn-modal-primary {
+  padding: 8px 14px;
+  border: 1px solid #374151;
+  background: #374151;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-modal-primary:hover { background: #1f2937; }
+
+.btn-modal-danger {
+  padding: 8px 14px;
+  border: 1px solid #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-modal-danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  /* Libera a altura e a rolagem da tela: com altura fixa e overflow oculto só a primeira página era impressa */
+  :host,
+  .app-shell,
+  .workspace,
+  .editor-area {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .pages-container {
+    display: block !important;
+    gap: 0 !important;
+  }
+
+  .page-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 15mm 15mm 8mm 15mm !important;
+    width: auto !important;
+    /* altura de uma folha A4 (um pouco menor para evitar página em branco por arredondamento),
+       assim o rodapé fica no fim da página e não logo após o texto */
+    height: 296mm !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    border: none !important;
+    border-radius: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .page-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .page-content {
+    min-height: 0 !important;
+  }
+
+  .page-sheet-footer {
+    border-top: 1px solid #cbd5e1 !important;
+  }
+
+  .page-sheet-header {
+    border-bottom: 1px solid #cbd5e1 !important;
+  }
+
+  .hf {
+    min-height: 0 !important;
+    outline: none !important;
+  }
+
+  .hf.hf-empty {
+    display: none !important;
+  }
+
+  /* Evita quebras no meio de títulos, linhas de tabela e widgets */
+  .word-surface h1,
+  .word-surface h2,
+  .word-surface tr,
+  .word-surface .optional-widget {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .word-surface h1,
+  .word-surface h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .optional-widget[data-enabled="false"],
+  .optional-toggle-btn,
+  .optional-hide-btn,
+  .optional-header {
+    display: none !important;
+  }
+  .inline-input-widget input,
+  .optional-body input,
+  .optional-body textarea {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    resize: none !important;
+  }
+  .optional-body {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  .columns-block {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  .columns-block .column-cell {
+    border-left-color: transparent !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .page-break {
+    color: transparent !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    border: none !important;
+    height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .page-break::before,
+  .page-break::after,
+  .page-break span {
+    display: none !important;
+  }
+
+  /* Tabela no final do documento: remove o parágrafo vazio de quebra de linha
+     apenas na impressão/PDF, para não criar linha em branco ou página em branco
+     quando a tabela é o último elemento do documento. */
+  .word-surface table + p:has(> br:only-child) {
+    display: none !important;
+  }
+}
+
+:host{display:block;color:#182438;}
+.app-shell{height:100vh;height:100dvh;background:#f2f4f8;}
+.page-sheet{zoom:var(--doc-zoom,1);border:1px solid #dfe4ec;border-radius:2px;box-shadow:0 2px 9px #1633541c;}
+.page-content[contenteditable="true"]{caret-color:#172a44;user-select:text;}
+@media print{.page-sheet{zoom:1;border:0;}app-document-ribbon,app-document-status{display:none!important;}}

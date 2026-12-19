@@ -1,0 +1,408 @@
+<div class="app-shell">
+  <app-document-ribbon
+      class="no-print"
+      [mode]="viewMode()"
+      [title]="docTitle()"
+      [status]="searchStatus()"
+      (titleChange)="docTitle.set($event)"
+      (tool)="runRibbon($event)"
+      (search)="findNext($event)"
+      [state]="formatState()"
+      [blockFormat]="blockFormat()"
+      [fontName]="fontName()"
+      [fontSize]="fontSize()"
+      [canBreakColumn]="canBreakColumn()"
+      [sidebarOpen]="showSidebar()"/>
+  <input #jsonOpen type="file" accept=".json,application/json" hidden (change)="onJsonFileSelected($event)" />
+  <input #localImage type="file" accept="image/*" hidden (change)="onImageSelected($event); localImage.value = ''" />
+
+  <div class="workspace">
+    <!-- Painel Lateral -->
+    @if (viewMode() !== 'json' && showSidebar()) {
+      <aside class="sidebar no-print">
+        <div class="sidebar-section">
+          <h4>Inserir na posição do cursor</h4>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertInlineInput('Nome do Representante')">
+            + Input Inline no texto
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertOptional('inline', 'Fiador / Avalista')">
+            + Campo Opcional (Inline)
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertOptional('block', 'Cláusula de Multa')">
+            + Cláusula Opcional (Bloco)
+          </button>
+          <div class="info-box">
+            Campos opcionais ativos: <strong>{{ activeOptionalCount() }}</strong>
+          </div>
+        </div>
+      </aside>
+    }
+
+    <!-- Área Principal -->
+    <main class="editor-area" [style.--doc-zoom]="zoom() / 100">
+      <div class="json-panel" [hidden]="viewMode() !== 'json'">
+        <div class="json-panel-header">
+          <h3>JSON Estruturado + HTML Snapshot</h3>
+          <div class="json-panel-actions">
+            <button type="button" class="btn-json" (click)="exportJson()">Exportar JSON</button>
+            <button type="button" class="btn-json btn-json-secondary" (click)="jsonFileInput.click()">Importar JSON</button>
+            <input
+                #jsonFileInput
+                type="file"
+                accept="application/json,.json"
+                hidden
+                (click)="jsonFileInput.value = ''"
+                (change)="onJsonFileSelected($event)"/>
+          </div>
+        </div>
+        <pre>{{ documentJson() }}</pre>
+      </div>
+
+      <div class="pages-container" [class.preview-mode]="viewMode() === 'preview'" [hidden]="viewMode() === 'json'">
+        @for (page of pages(); track page.index; let i = $index) {
+          <div class="page-sheet">
+            <div class="page-sheet-label no-print">Folha {{ i + 1 }} / {{ pages().length }}</div>
+            <div
+              class="page-sheet-header hf"
+              [class.hf-empty]="pageViews()[i].header.empty"
+              [attr.title]="viewMode() === 'edit' ? 'Clique duas vezes para editar o cabeçalho' : null"
+              (dblclick)="startHeaderFooterEdit('header', i)">
+              @if (headerFooterEdit(); as edit) {
+                @if (edit.kind === 'header' && edit.page === i) {
+                  <ng-container *ngTemplateOutlet="headerFooterEditor" />
+                } @else {
+                  <div class="hf-content" [innerHTML]="pageViews()[i].header.html"></div>
+                }
+              } @else {
+                <div class="hf-content" [innerHTML]="pageViews()[i].header.html"></div>
+              }
+            </div>
+            <div
+              #editorSurface
+              class="word-surface page-content"
+              [attr.data-page-index]="i"
+              [attr.contenteditable]="viewMode() === 'edit'"
+              (click)="onSurfaceClick($event)"
+              (mousedown)="onSurfaceMouseDown($event)"
+              (contextmenu)="onTableContextMenu($event)"
+              (input)="onSurfaceInput($event)"
+              (keyup)="saveSelection()"
+              (mouseup)="saveSelection()"
+              (focus)="onSurfaceFocus($event)"
+              (focusout)="onSurfaceBlur($event)"
+              spellcheck="true"
+            ></div>
+            <div
+              class="page-sheet-footer hf"
+              [class.hf-empty]="pageViews()[i].footer.empty"
+              [attr.title]="viewMode() === 'edit' ? 'Clique duas vezes para editar o rodapé' : null"
+              (dblclick)="startHeaderFooterEdit('footer', i)">
+              @if (headerFooterEdit(); as edit) {
+                @if (edit.kind === 'footer' && edit.page === i) {
+                  <ng-container *ngTemplateOutlet="headerFooterEditor" />
+                } @else {
+                  <div class="hf-content" [innerHTML]="pageViews()[i].footer.html"></div>
+                }
+              } @else {
+                <div class="hf-content" [innerHTML]="pageViews()[i].footer.html"></div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <ng-template #headerFooterEditor>
+        <div class="hf-bar no-print" (mousedown)="$event.preventDefault()">
+          <button type="button" (click)="insertHeaderFooterField('page')" title="Inserir número da página">Nº da página</button>
+          <button type="button" (click)="insertHeaderFooterField('total')" title="Inserir total de páginas">Total de páginas</button>
+          <button type="button" class="hf-close" (click)="finishHeaderFooterEdit()" title="Concluir edição (Esc)">Concluir</button>
+        </div>
+        <div class="hf-editor" contenteditable="true" spellcheck="true" [innerHTML]="headerFooterDraft()"></div>
+      </ng-template>
+
+      <template id="initial-document-template">
+          <h1 style="text-align: center;">CONTRATO DE PRESTAÇÃO DE SERVIÇOS</h1>
+
+          <p style="text-align: justify;">
+            Pelo presente instrumento particular, firmado em
+            Curitiba - PR,
+            na data de
+            17/12/2026,
+            referente ao registro nº
+            DOC-2026-0098,
+            o representante legal
+            <span class="inline-input-widget" contenteditable="false" data-field-id="rep_1" data-label="Representante Legal" data-type="inline-input">
+              <input type="text" placeholder="Nome do representante..." value="Ana Paula Silva" />
+            </span>,
+            inscrito no CPF
+            <span class="inline-input-widget" contenteditable="false" data-field-id="cpf_1" data-label="CPF" data-type="inline-input">
+              <input type="text" placeholder="000.000.000-00" />
+            </span>,
+            firma este contrato no valor global de
+            R$ 15.000,00.
+            <span
+                class="optional-widget"
+                contenteditable="false"
+                data-field-id="opt_inline_1"
+                data-label="Observação de Pagamento"
+                data-type="optional-inline"
+                data-enabled="false">
+              <button type="button" class="optional-toggle-btn">+ Observação de Pagamento</button>
+              <span class="optional-body" style="display: none;">
+                <input type="text" placeholder="Ex.: Parcelamento em 3x..." />
+                <button type="button" class="optional-hide-btn">ocultar</button>
+              </span>
+            </span>
+          </p>
+
+          <h2>1. Condições Especiais (Campos Opcionais)</h2>
+          <div
+              class="optional-widget is-block"
+              contenteditable="false"
+              data-field-id="opt_blk_1"
+              data-label="Dados do Fiador / Avalista"
+              data-type="optional-block"
+              data-enabled="false">
+            <button type="button" class="optional-toggle-btn">+ Adicionar: Dados do Fiador / Avalista</button>
+            <div class="optional-body" style="display: none;">
+              <div class="optional-header">
+                <span>Dados do Fiador / Avalista (Ativo)</span>
+                <button type="button" class="optional-hide-btn">Ocultar</button>
+              </div>
+              <textarea rows="2" placeholder="Nome completo, CPF e endereço do fiador..."></textarea>
+            </div>
+          </div>
+
+          <div
+              class="optional-widget is-block"
+              contenteditable="false"
+              data-field-id="opt_blk_2"
+              data-label="Cláusula de Multa por Atraso"
+              data-type="optional-block"
+              data-enabled="true">
+            <button type="button" class="optional-toggle-btn" style="display: none;">+ Adicionar: Cláusula de Multa por Atraso</button>
+            <div class="optional-body" style="display: block;">
+              <div class="optional-header">
+                <span>Cláusula de Multa por Atraso (Ativo)</span>
+                <button type="button" class="optional-hide-btn">Ocultar</button>
+              </div>
+              <textarea
+                  rows="2">Em caso de atraso no pagamento, incidirá multa de 2% sobre o valor devido, acrescida de juros de 1% ao mês.</textarea>
+            </div>
+          </div>
+
+          <h2>2. Escopo de Entregas</h2>
+          <ul>
+            <li>Editor de documento contínuo em Angular v22</li>
+            <li>Inputs preenchíveis e campos opcionais diretamente no meio do texto</li>
+            <li>Exportação limpa em impressão A4 e JSON estruturado</li>
+          </ul>
+
+          <table>
+            <thead>
+              <tr>
+                <th tabindex="0">Etapa</th>
+                <th tabindex="0">Prazo</th>
+                <th tabindex="0">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td tabindex="0">Protótipo Contínuo</td>
+                <td tabindex="0">15 dias</td>
+                <td tabindex="0">R$ 5.000,00</td>
+              </tr>
+              <tr>
+                <td tabindex="0">Versão Final</td>
+                <td tabindex="0">30 dias</td>
+                <td tabindex="0">R$ 10.000,00</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><br></p>
+      </template>
+
+      <!-- Menu de contexto da tabela (posicionado na tela, no ponto do clique direito) -->
+      @if (contextMenu(); as menu) {
+        <div class="context-menu-backdrop" (mousedown)="hideContextMenu()" (contextmenu)="$event.preventDefault(); hideContextMenu()"></div>
+        <div class="context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (keydown.escape)="hideContextMenu()">
+          <button type="button" (click)="addRowAbove(); hideContextMenu()"><app-icon name="rowAbove" [size]="18" />Inserir linha acima</button>
+          <button type="button" (click)="addRowBelow(); hideContextMenu()"><app-icon name="rowBelow" [size]="18" />Inserir linha abaixo</button>
+          <button
+              type="button"
+              (click)="addColumnLeft(); hideContextMenu()"><app-icon name="columnLeft" [size]="18" />Inserir coluna à esquerda</button>
+          <button
+              type="button"
+              (click)="addColumnRight(); hideContextMenu()"><app-icon name="columnRight" [size]="18" />Inserir coluna à direita</button>
+          <hr />
+          <button type="button" (click)="removeRow(); hideContextMenu()"><app-icon name="rowDelete" [size]="18" />Excluir linha</button>
+          <button type="button" (click)="removeColumn(); hideContextMenu()"><app-icon name="columnDelete" [size]="18" />Excluir coluna</button>
+          <button type="button" (click)="removeTable(); hideContextMenu()"><app-icon name="tableDelete" [size]="18" />Excluir tabela</button>
+        </div>
+      }
+
+      @if (tableToolbar(); as t) {
+        <div class="floating-toolbar no-print" [style.left.px]="t.x" [style.top.px]="t.y" (mousedown)="$event.stopPropagation()">
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="addRowAbove()"
+              title="Inserir linha acima"
+              aria-label="Inserir linha acima"><app-icon name="rowAbove" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="addRowBelow()"
+              title="Inserir linha abaixo"
+              aria-label="Inserir linha abaixo"><app-icon name="rowBelow" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="addColumnLeft()"
+              title="Inserir coluna à esquerda"
+              aria-label="Inserir coluna à esquerda"><app-icon name="columnLeft" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="addColumnRight()"
+              title="Inserir coluna à direita"
+              aria-label="Inserir coluna à direita"><app-icon name="columnRight" [size]="18" /></button>
+          <span class="floating-sep"></span>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="removeRow(); refreshFloatingToolbars()"
+              title="Excluir linha"
+              aria-label="Excluir linha"><app-icon name="rowDelete" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="removeColumn(); refreshFloatingToolbars()"
+              title="Excluir coluna"
+              aria-label="Excluir coluna"><app-icon name="columnDelete" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn danger"
+              (click)="removeTable()"
+              title="Excluir tabela"
+              aria-label="Excluir tabela"><app-icon name="tableDelete" [size]="18" /></button>
+        </div>
+      }
+
+      @if (linkToolbar(); as l) {
+        <div class="floating-toolbar link-toolbar no-print" [style.left.px]="l.x" [style.top.px]="l.y" (mousedown)="$event.stopPropagation()">
+          <a class="link-url" [href]="l.href" target="_blank" rel="noopener noreferrer" title="Abrir link em nova guia">
+            {{ l.href }}
+          </a>
+          <button type="button" class="icon-btn" (click)="editLinkAt(l.index)" title="Editar link" aria-label="Editar link">
+            <app-icon name="edit" [size]="18" />
+          </button>
+          <button type="button" class="icon-btn danger" (click)="removeLink(l.index)" title="Remover link" aria-label="Remover link">
+            <app-icon name="unlink" [size]="18" />
+          </button>
+        </div>
+      }
+
+      @if (columnsToolbar(); as c) {
+        <div class="floating-toolbar no-print" [style.left.px]="c.x" [style.top.px]="c.y" (mousedown)="$event.stopPropagation()">
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="addColumnToBlock(c.block)"
+              title="Adicionar coluna"
+              aria-label="Adicionar coluna"><app-icon name="columnRight" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn"
+              (click)="removeColumnFromBlock(c.block)"
+              title="Remover coluna"
+              aria-label="Remover coluna"><app-icon name="columnDelete" [size]="18" /></button>
+          <button
+              type="button"
+              class="icon-btn danger"
+              (click)="removeColumnsBlock(c.block)"
+              title="Remover colunas"
+              aria-label="Remover colunas"><app-icon name="trash" [size]="18" /></button>
+        </div>
+      }
+    </main>
+  </div>
+
+  <app-document-status class="no-print" [pages]="pages().length" [words]="wordCount()" [zoom]="zoom()" (zoomChange)="zoom.set($event)" />
+
+  @if (pendingDeleteImage() !== null) {
+    <div class="modal-backdrop no-print" (mousedown)="cancelDeleteImage()">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Confirmar remoção de imagem" (mousedown)="$event.stopPropagation()">
+        <h3>Remover imagem</h3>
+        <p>Tem certeza de que deseja remover esta imagem do documento?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-secondary" (click)="cancelDeleteImage()">Cancelar</button>
+          <button type="button" class="btn-modal-danger" (click)="confirmDeleteImage()">Remover</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (pendingDeleteTable() !== null) {
+    <div class="modal-backdrop no-print" (mousedown)="cancelDeleteTable()">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Confirmar remoção de tabela" (mousedown)="$event.stopPropagation()">
+        <h3>Remover tabela</h3>
+        <p>Tem certeza de que deseja remover esta tabela do documento?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-secondary" (click)="cancelDeleteTable()">Cancelar</button>
+          <button type="button" class="btn-modal-danger" (click)="confirmDeleteTable()">Remover</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (dialog(); as current) {
+    <div class="modal-backdrop no-print" (mousedown)="closeDialog()">
+      <div class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="current.title" (mousedown)="$event.stopPropagation()">
+        <h3>{{ current.title }}</h3>
+        @if (current.kind === 'link') {
+          <form class="modal-form" (ngSubmit)="submitLink()">
+            <label>
+              Endereço
+              <input
+                  type="url"
+                  name="linkUrl"
+                  autocomplete="off"
+                  [ngModel]="linkUrl()"
+                  (ngModelChange)="linkUrl.set($event); linkError.set('')">
+            </label>
+            @if (linkNeedsText()) {
+              <label>
+                Texto a exibir
+                <input
+                  type="text"
+                  name="linkText"
+                  autocomplete="off"
+                  placeholder="Opcional"
+                  [ngModel]="linkText()"
+                  (ngModelChange)="linkText.set($event)">
+              </label>
+            }
+            @if (linkError()) {
+              <p class="modal-error" role="alert">{{ linkError() }}</p>
+            }
+            <div class="modal-actions">
+              <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
+              <button type="submit" class="btn-modal-primary">{{ current.confirmLabel }}</button>
+            </div>
+          </form>
+        } @else {
+          <p>{{ current.message }}</p>
+          <div class="modal-actions">
+            @if (current.kind === 'confirm') {
+              <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
+            }
+            <button type="button" [class]="current.danger ? 'btn-modal-danger' : 'btn-modal-primary'" (click)="confirmDialog()">
+              {{ current.confirmLabel }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
