@@ -1,21 +1,21 @@
 import { ChangeDetectionStrategy, Component, HostListener, input, output, signal } from '@angular/core';
-import { AppIcon } from './app-icon';
+import { AppIcon } from '../icons/app-icon';
 
-export type RibbonTab = 'file' | 'home' | 'insert' | 'layout' | 'view';
-export type RibbonMenu = 'table' | 'columns' | 'breaks';
-export interface RibbonCommand { name: string; value?: string; }
+export type ToolbarTab = 'file' | 'home' | 'insert' | 'layout' | 'view';
+export type ToolbarMenu = 'table' | 'columns' | 'breaks';
+export interface ToolbarCommand { name: string; value?: string; }
 
 interface StyleOption { value: string; label: string; }
 
 @Component({
-  selector: 'app-document-ribbon',
+  selector: 'app-document-toolbar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AppIcon],
-  templateUrl: './document-ribbon.html',
-  styleUrl: './document-ribbon.css'
+  templateUrl: './document-toolbar.html',
+  styleUrl: './document-toolbar.css'
 })
-export class DocumentRibbon {
+export class DocumentToolbar {
   readonly mode = input.required<'edit' | 'preview' | 'json'>();
   readonly title = input.required<string>();
   readonly status = input('');
@@ -26,14 +26,14 @@ export class DocumentRibbon {
   readonly canBreakColumn = input(false);
   readonly sidebarOpen = input(false);
   readonly titleChange = output<string>();
-  readonly tool = output<RibbonCommand>();
+  readonly tool = output<ToolbarCommand>();
   readonly search = output<string>();
 
-  readonly tab = signal<RibbonTab>('home');
-  readonly menu = signal<RibbonMenu | null>(null);
+  readonly tab = signal<ToolbarTab>('home');
+  readonly menu = signal<ToolbarMenu | null>(null);
   readonly tableHover = signal({ cols: 0, rows: 0 });
 
-  readonly tabs: { key: RibbonTab; label: string }[] = [
+  readonly tabs: { key: ToolbarTab; label: string }[] = [
     { key: 'file', label: 'Arquivo' },
     { key: 'home', label: 'Página Inicial' },
     { key: 'insert', label: 'Inserir' },
@@ -55,7 +55,7 @@ export class DocumentRibbon {
   readonly tableRows = Array.from({ length: 8 }, (_, i) => i + 1);
   readonly columnPresets = [2, 3, 4];
 
-  select(tab: RibbonTab): void {
+  select(tab: ToolbarTab): void {
     this.menu.set(null);
     // trocar de guia fora do modo edição (leitura ou JSON) devolve o documento ao modo edição
     if (tab !== this.tab() && this.mode() !== 'edit') this.tool.emit({ name: 'edit' });
@@ -83,7 +83,7 @@ export class DocumentRibbon {
     this.tool.emit({ name, value });
   }
 
-  toggleMenu(menu: RibbonMenu, event: Event): void {
+  toggleMenu(menu: ToolbarMenu, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
     this.tableHover.set({ cols: 0, rows: 0 });

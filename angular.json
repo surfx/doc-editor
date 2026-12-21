@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "doc-editor-word-angular22": {
+    "doc-editor-angular22": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -12,7 +12,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/doc-editor-word-angular22",
+            "outputPath": "dist/doc-editor-angular22",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [],
@@ -46,10 +46,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "doc-editor-word-angular22:build:production"
+              "buildTarget": "doc-editor-angular22:build:production"
             },
             "development": {
-              "buildTarget": "doc-editor-word-angular22:build:development"
+              "buildTarget": "doc-editor-angular22:build:development"
             }
           },
           "defaultConfiguration": "development"

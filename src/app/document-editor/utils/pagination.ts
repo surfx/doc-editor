@@ -17,7 +17,7 @@ function createMeasurer(): HTMLElement {
   });
 
   const content = document.createElement('div');
-  content.className = 'word-surface page-content page-content-measure';
+  content.className = 'doc-surface page-content page-content-measure';
   Object.assign(content.style, { minHeight: '245mm', height: '245mm', overflow: 'hidden' });
   sheet.appendChild(content);
   return sheet;
@@ -45,20 +45,19 @@ export function splitHtmlIntoPages(fullHtml: string): string[] {
 
   try {
     for (const node of Array.from(source.childNodes)) {
-      const clone = node.cloneNode(true);
       if (node instanceof HTMLElement && node.matches('[data-page-break="true"]')) {
-        content.appendChild(clone);
+        content.appendChild(node);
         flushPage();
         continue;
       }
       if (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim()) continue;
 
       const wasEmpty = isPageEmpty();
-      content.appendChild(clone);
+      content.appendChild(node);
       if (!wasEmpty && overflows()) {
-        content.removeChild(clone);
+        content.removeChild(node);
         flushPage();
-        content.appendChild(clone);
+        content.appendChild(node);
       }
       // um bloco maior que a página fica sozinho nela (sem divisão interna)
       if (overflows()) flushPage();

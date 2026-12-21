@@ -37,6 +37,6 @@ Para validar, rode `npm ci`, `npm run build` e `npm start`. Clique no meio de te
 
 Os componentes visuais são Angular e CSS do projeto, sem pacote de interface pago ou dependência nova. O Angular tem licença MIT; preserve os avisos das dependências ao distribuir. Os documentos são processados no navegador, sem coautoria, armazenamento em nuvem ou integração com Microsoft 365.
 
-Para customização, altere as guias e comandos em `document-ribbon.ts`/`.html`, os ícones em `app-icon.ts`, a barra inferior em `document-status.ts` e a integração em `app.component.ts`. O template do app está em `app.component.html`.
+Para customização, altere as guias e comandos em `src/app/document-editor/toolbar/document-toolbar.ts`/`.html`, os ícones em `icons/app-icon.ts`, a barra inferior em `status/document-status.ts`, os menus/barras flutuantes em `floating-toolbars/`, os modais em `modal-dialog/`, os utilitários em `utils/` (comandos de edição isolados em `utils/rich-text.ts`) e a integração em `document-editor/document-editor.ts`. O template do editor está em `document-editor/document-editor.html`; `app.component.ts` é apenas a página que hospeda o componente `<app-document-editor>`.
 
 Para testar, execute `npm ci`, `npm run build` e `npm start`. Confira o cursor, Enter, Shift+Enter, formatação com seleção, busca, zoom, PDF/JSON e impressão.

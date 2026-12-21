@@ -22,49 +22,49 @@ button {
 }
 
 /* Estilos do documento contínuo  */
-.word-surface {
+.doc-surface {
   outline: none;
   font-size: 14px;
   line-height: 1.75;
   color: #1e293b;
 }
 
-.word-surface h1 {
+.doc-surface h1 {
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 14px;
   color: #0f172a;
 }
 
-.word-surface h2 {
+.doc-surface h2 {
   font-size: 15px;
   font-weight: 700;
   margin: 18px 0 8px;
   color: #0f172a;
 }
 
-.word-surface p {
+.doc-surface p {
   margin-bottom: 10px;
 }
 
-.word-surface ul,
-.word-surface ol {
+.doc-surface ul,
+.doc-surface ol {
   margin: 8px 0 12px 24px;
 }
 
-.word-surface li {
+.doc-surface li {
   margin-bottom: 4px;
 }
 
-.word-surface table {
+.doc-surface table {
   width: 100%;
   border-collapse: collapse;
   margin: 12px 0;
   font-size: 13px;
 }
 
-.word-surface th,
-.word-surface td {
+.doc-surface th,
+.doc-surface td {
   border: 1px solid #cbd5e1;
   padding: 8px 10px;
   text-align: left;
@@ -73,7 +73,7 @@ button {
   line-height: 1.5;
 }
 
-.word-surface th {
+.doc-surface th {
   background: #f1f5f9;
   font-weight: 600;
 }

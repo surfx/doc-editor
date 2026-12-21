@@ -8,8 +8,8 @@ export function escapeHtml(value: string): string {
 }
 
 export function createId(prefix: string): string {
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `${prefix}_${Date.now()}_${rand}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return `${prefix}_${Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 const DANGEROUS_ELEMENTS = 'script,iframe,object,embed,form,base,meta,link,style,svg,math';

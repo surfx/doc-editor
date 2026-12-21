@@ -1,0 +1,58 @@
+@if (contextMenu(); as menu) {
+  <div class="context-menu-backdrop" (mousedown)="menuClose.emit()" (contextmenu)="$event.preventDefault(); menuClose.emit()"></div>
+  <div class="context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (keydown.escape)="menuClose.emit()">
+    @for (item of tableItems; track item.action) {
+      @if (item.separatorBefore) {
+        <hr />
+      }
+      <button type="button" (click)="chooseFromMenu(item.action)">
+        <app-icon [name]="item.icon" [size]="18" />{{ item.label }}
+      </button>
+    }
+  </div>
+}
+
+@if (tableToolbar(); as table) {
+  <div class="floating-toolbar no-print" [style.left.px]="table.x" [style.top.px]="table.y" (mousedown)="$event.stopPropagation()">
+    @for (item of tableItems; track item.action) {
+      @if (item.separatorBefore) {
+        <span class="floating-sep"></span>
+      }
+      <button
+          type="button"
+          class="icon-btn"
+          [class.danger]="item.danger"
+          (click)="tableAction.emit(item.action)"
+          [attr.title]="item.label"
+          [attr.aria-label]="item.label"><app-icon [name]="item.icon" [size]="18" /></button>
+    }
+  </div>
+}
+
+@if (linkToolbar(); as link) {
+  <div class="floating-toolbar link-toolbar no-print" [style.left.px]="link.x" [style.top.px]="link.y" (mousedown)="$event.stopPropagation()">
+    <a class="link-url" [href]="link.href" target="_blank" rel="noopener noreferrer" title="Abrir link em nova guia">
+      {{ link.href }}
+    </a>
+    <button type="button" class="icon-btn" (click)="linkEdit.emit(link.index)" title="Editar link" aria-label="Editar link">
+      <app-icon name="edit" [size]="18" />
+    </button>
+    <button type="button" class="icon-btn danger" (click)="linkRemove.emit(link.index)" title="Remover link" aria-label="Remover link">
+      <app-icon name="unlink" [size]="18" />
+    </button>
+  </div>
+}
+
+@if (columnsToolbar(); as columns) {
+  <div class="floating-toolbar no-print" [style.left.px]="columns.x" [style.top.px]="columns.y" (mousedown)="$event.stopPropagation()">
+    @for (item of columnsItems; track item.action) {
+      <button
+          type="button"
+          class="icon-btn"
+          [class.danger]="item.danger"
+          (click)="columnsAction.emit(item.action)"
+          [attr.title]="item.label"
+          [attr.aria-label]="item.label"><app-icon [name]="item.icon" [size]="18" /></button>
+    }
+  </div>
+}

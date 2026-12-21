@@ -1,13 +1,21 @@
+:host {
+  display: block;
+  color: #182438;
+}
+
 .page-sheet, .page-sheet * { box-sizing: border-box; }
 .page-sheet { flex-shrink: 0; }
 .page-content img { max-width: 100%; height: auto; }
 .page-content table { max-width: 100%; }
+.page-content[contenteditable="true"] { caret-color: #172a44; user-select: text; }
 @media print { @page { size: A4; margin: 0; } }
 
 .app-shell {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
+  background: #f2f4f8;
 }
 
 .workspace {
@@ -123,8 +131,10 @@
   min-height: 297mm;
   background: #ffffff;
   padding: 20mm 20mm 16mm 20mm;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
-  border-radius: 4px;
+  box-shadow: 0 2px 9px #1633541c;
+  border: 1px solid #dfe4ec;
+  border-radius: 2px;
+  zoom: var(--doc-zoom, 1);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -289,140 +299,7 @@
   color: #e2e8f0;
 }
 
-/* Menu de contexto da tabela: posicionado na tela onde o usuário clicou com o botão direito */
-.context-menu {
-  position: fixed;
-  min-width: 190px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
-  padding: 6px 0;
-  z-index: 10001;
-  user-select: none;
-}
-
-.context-menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 6px 14px;
-  border: none;
-  background: transparent;
-  color: #262626;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.context-menu button app-icon {
-  color: #374151;
-}
-
-.context-menu button:hover {
-  background: #e5e7eb;
-}
-
-.context-menu hr {
-  border: 0;
-  border-top: 1px solid #e1e1e1;
-  margin: 4px 0;
-}
-
-.context-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: transparent;
-}
-
-.floating-toolbar {
-  position: fixed;
-  z-index: 10002;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 4px;
-  background: #ffffff;
-  border: 1px solid #c6c6c6;
-  border-radius: 4px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-  max-width: calc(100vw - 16px);
-  flex-wrap: wrap;
-}
-
-.link-toolbar .link-url {
-  max-width: 240px;
-  padding: 0 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: #374151;
-  text-decoration: underline;
-}
-
-.floating-toolbar .icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #374151;
-  border-radius: 3px;
-}
-
-.floating-toolbar .icon-btn:hover {
-  background: #e5e7eb;
-  border-color: #c3d4ec;
-}
-
-.floating-toolbar .icon-btn.danger {
-  color: #c42b1c;
-}
-
-.floating-toolbar .icon-btn.danger:hover {
-  background: #fde7e9;
-  border-color: #f4b5ba;
-}
-
-.floating-sep {
-  width: 1px;
-  height: 18px;
-  background: #d4d4d4;
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10020;
-  padding: 16px;
-}
-
-.modal-card {
-  width: min(420px, 100%);
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
-  padding: 20px;
-}
-
-.modal-card h3 {
-  font-size: 16px;
-  color: #0f172a;
-  margin-bottom: 8px;
-}
-
-.modal-card p {
+.modal-text {
   font-size: 13px;
   color: #475569;
   line-height: 1.5;
@@ -515,6 +392,7 @@
   }
 
   .page-sheet {
+    zoom: 1 !important;
     box-shadow: none !important;
     margin: 0 !important;
     padding: 15mm 15mm 8mm 15mm !important;
@@ -557,16 +435,16 @@
   }
 
   /* Evita quebras no meio de títulos, linhas de tabela e widgets */
-  .word-surface h1,
-  .word-surface h2,
-  .word-surface tr,
-  .word-surface .optional-widget {
+  .doc-surface h1,
+  .doc-surface h2,
+  .doc-surface tr,
+  .doc-surface .optional-widget {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .word-surface h1,
-  .word-surface h2 {
+  .doc-surface h1,
+  .doc-surface h2 {
     break-after: avoid;
     page-break-after: avoid;
   }
@@ -620,13 +498,7 @@
   /* Tabela no final do documento: remove o parágrafo vazio de quebra de linha
      apenas na impressão/PDF, para não criar linha em branco ou página em branco
      quando a tabela é o último elemento do documento. */
-  .word-surface table + p:has(> br:only-child) {
+  .doc-surface table + p:has(> br:only-child) {
     display: none !important;
   }
 }
-
-:host{display:block;color:#182438;}
-.app-shell{height:100vh;height:100dvh;background:#f2f4f8;}
-.page-sheet{zoom:var(--doc-zoom,1);border:1px solid #dfe4ec;border-radius:2px;box-shadow:0 2px 9px #1633541c;}
-.page-content[contenteditable="true"]{caret-color:#172a44;user-select:text;}
-@media print{.page-sheet{zoom:1;border:0;}app-document-ribbon,app-document-status{display:none!important;}}

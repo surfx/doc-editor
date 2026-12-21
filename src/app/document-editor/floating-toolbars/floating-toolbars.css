@@ -1,0 +1,108 @@
+/* Menu de contexto da tabela: posicionado na tela onde o usuário clicou com o botão direito */
+.context-menu {
+  position: fixed;
+  min-width: 190px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  padding: 6px 0;
+  z-index: 10001;
+  user-select: none;
+}
+
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: #262626;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.context-menu button app-icon {
+  color: #374151;
+}
+
+.context-menu button:hover {
+  background: #e5e7eb;
+}
+
+.context-menu hr {
+  border: 0;
+  border-top: 1px solid #e1e1e1;
+  margin: 4px 0;
+}
+
+.context-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: transparent;
+}
+
+.floating-toolbar {
+  position: fixed;
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  background: #ffffff;
+  border: 1px solid #c6c6c6;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+}
+
+.link-toolbar .link-url {
+  max-width: 240px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #374151;
+  text-decoration: underline;
+}
+
+.floating-toolbar .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #374151;
+  border-radius: 3px;
+}
+
+.floating-toolbar .icon-btn:hover {
+  background: #e5e7eb;
+  border-color: #c3d4ec;
+}
+
+.floating-toolbar .icon-btn.danger {
+  color: #c42b1c;
+}
+
+.floating-toolbar .icon-btn.danger:hover {
+  background: #fde7e9;
+  border-color: #f4b5ba;
+}
+
+.floating-sep {
+  width: 1px;
+  height: 18px;
+  background: #d4d4d4;
+}
+
+@media print { :host { display: none !important; } }

@@ -1,11 +1,11 @@
 <div class="app-shell">
-  <app-document-ribbon
+  <app-document-toolbar
       class="no-print"
       [mode]="viewMode()"
       [title]="docTitle()"
       [status]="searchStatus()"
       (titleChange)="docTitle.set($event)"
-      (tool)="runRibbon($event)"
+      (tool)="runToolbar($event)"
       (search)="findNext($event)"
       [state]="formatState()"
       [blockFormat]="blockFormat()"
@@ -67,19 +67,11 @@
               [class.hf-empty]="pageViews()[i].header.empty"
               [attr.title]="viewMode() === 'edit' ? 'Clique duas vezes para editar o cabeçalho' : null"
               (dblclick)="startHeaderFooterEdit('header', i)">
-              @if (headerFooterEdit(); as edit) {
-                @if (edit.kind === 'header' && edit.page === i) {
-                  <ng-container *ngTemplateOutlet="headerFooterEditor" />
-                } @else {
-                  <div class="hf-content" [innerHTML]="pageViews()[i].header.html"></div>
-                }
-              } @else {
-                <div class="hf-content" [innerHTML]="pageViews()[i].header.html"></div>
-              }
+              <ng-container *ngTemplateOutlet="headerFooterSlot; context: { kind: 'header', page: i, view: pageViews()[i].header }" />
             </div>
             <div
               #editorSurface
-              class="word-surface page-content"
+              class="doc-surface page-content"
               [attr.data-page-index]="i"
               [attr.contenteditable]="viewMode() === 'edit'"
               (click)="onSurfaceClick($event)"
@@ -97,19 +89,19 @@
               [class.hf-empty]="pageViews()[i].footer.empty"
               [attr.title]="viewMode() === 'edit' ? 'Clique duas vezes para editar o rodapé' : null"
               (dblclick)="startHeaderFooterEdit('footer', i)">
-              @if (headerFooterEdit(); as edit) {
-                @if (edit.kind === 'footer' && edit.page === i) {
-                  <ng-container *ngTemplateOutlet="headerFooterEditor" />
-                } @else {
-                  <div class="hf-content" [innerHTML]="pageViews()[i].footer.html"></div>
-                }
-              } @else {
-                <div class="hf-content" [innerHTML]="pageViews()[i].footer.html"></div>
-              }
+              <ng-container *ngTemplateOutlet="headerFooterSlot; context: { kind: 'footer', page: i, view: pageViews()[i].footer }" />
             </div>
           </div>
         }
       </div>
+
+      <ng-template #headerFooterSlot let-kind="kind" let-page="page" let-view="view">
+        @if (headerFooterEdit()?.kind === kind && headerFooterEdit()?.page === page) {
+          <ng-container *ngTemplateOutlet="headerFooterEditor" />
+        } @else {
+          <div class="hf-content" [innerHTML]="view.html"></div>
+        }
+      </ng-template>
 
       <ng-template #headerFooterEditor>
         <div class="hf-bar no-print" (mousedown)="$event.preventDefault()">
@@ -222,187 +214,85 @@
           <p><br></p>
       </template>
 
-      <!-- Menu de contexto da tabela (posicionado na tela, no ponto do clique direito) -->
-      @if (contextMenu(); as menu) {
-        <div class="context-menu-backdrop" (mousedown)="hideContextMenu()" (contextmenu)="$event.preventDefault(); hideContextMenu()"></div>
-        <div class="context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (keydown.escape)="hideContextMenu()">
-          <button type="button" (click)="addRowAbove(); hideContextMenu()"><app-icon name="rowAbove" [size]="18" />Inserir linha acima</button>
-          <button type="button" (click)="addRowBelow(); hideContextMenu()"><app-icon name="rowBelow" [size]="18" />Inserir linha abaixo</button>
-          <button
-              type="button"
-              (click)="addColumnLeft(); hideContextMenu()"><app-icon name="columnLeft" [size]="18" />Inserir coluna à esquerda</button>
-          <button
-              type="button"
-              (click)="addColumnRight(); hideContextMenu()"><app-icon name="columnRight" [size]="18" />Inserir coluna à direita</button>
-          <hr />
-          <button type="button" (click)="removeRow(); hideContextMenu()"><app-icon name="rowDelete" [size]="18" />Excluir linha</button>
-          <button type="button" (click)="removeColumn(); hideContextMenu()"><app-icon name="columnDelete" [size]="18" />Excluir coluna</button>
-          <button type="button" (click)="removeTable(); hideContextMenu()"><app-icon name="tableDelete" [size]="18" />Excluir tabela</button>
-        </div>
-      }
-
-      @if (tableToolbar(); as t) {
-        <div class="floating-toolbar no-print" [style.left.px]="t.x" [style.top.px]="t.y" (mousedown)="$event.stopPropagation()">
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="addRowAbove()"
-              title="Inserir linha acima"
-              aria-label="Inserir linha acima"><app-icon name="rowAbove" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="addRowBelow()"
-              title="Inserir linha abaixo"
-              aria-label="Inserir linha abaixo"><app-icon name="rowBelow" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="addColumnLeft()"
-              title="Inserir coluna à esquerda"
-              aria-label="Inserir coluna à esquerda"><app-icon name="columnLeft" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="addColumnRight()"
-              title="Inserir coluna à direita"
-              aria-label="Inserir coluna à direita"><app-icon name="columnRight" [size]="18" /></button>
-          <span class="floating-sep"></span>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="removeRow(); refreshFloatingToolbars()"
-              title="Excluir linha"
-              aria-label="Excluir linha"><app-icon name="rowDelete" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="removeColumn(); refreshFloatingToolbars()"
-              title="Excluir coluna"
-              aria-label="Excluir coluna"><app-icon name="columnDelete" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn danger"
-              (click)="removeTable()"
-              title="Excluir tabela"
-              aria-label="Excluir tabela"><app-icon name="tableDelete" [size]="18" /></button>
-        </div>
-      }
-
-      @if (linkToolbar(); as l) {
-        <div class="floating-toolbar link-toolbar no-print" [style.left.px]="l.x" [style.top.px]="l.y" (mousedown)="$event.stopPropagation()">
-          <a class="link-url" [href]="l.href" target="_blank" rel="noopener noreferrer" title="Abrir link em nova guia">
-            {{ l.href }}
-          </a>
-          <button type="button" class="icon-btn" (click)="editLinkAt(l.index)" title="Editar link" aria-label="Editar link">
-            <app-icon name="edit" [size]="18" />
-          </button>
-          <button type="button" class="icon-btn danger" (click)="removeLink(l.index)" title="Remover link" aria-label="Remover link">
-            <app-icon name="unlink" [size]="18" />
-          </button>
-        </div>
-      }
-
-      @if (columnsToolbar(); as c) {
-        <div class="floating-toolbar no-print" [style.left.px]="c.x" [style.top.px]="c.y" (mousedown)="$event.stopPropagation()">
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="addColumnToBlock(c.block)"
-              title="Adicionar coluna"
-              aria-label="Adicionar coluna"><app-icon name="columnRight" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn"
-              (click)="removeColumnFromBlock(c.block)"
-              title="Remover coluna"
-              aria-label="Remover coluna"><app-icon name="columnDelete" [size]="18" /></button>
-          <button
-              type="button"
-              class="icon-btn danger"
-              (click)="removeColumnsBlock(c.block)"
-              title="Remover colunas"
-              aria-label="Remover colunas"><app-icon name="trash" [size]="18" /></button>
-        </div>
-      }
+      <app-floating-toolbars
+          [contextMenu]="contextMenu()"
+          [tableToolbar]="tableToolbar()"
+          [columnsToolbar]="columnsToolbar()"
+          [linkToolbar]="linkToolbar()"
+          (tableAction)="handleTableToolbarAction($event)"
+          (columnsAction)="handleColumnsToolbarAction($event)"
+          (linkEdit)="editLinkAt($event)"
+          (linkRemove)="removeLink($event)"
+          (menuClose)="hideContextMenu()" />
     </main>
   </div>
 
   <app-document-status class="no-print" [pages]="pages().length" [words]="wordCount()" [zoom]="zoom()" (zoomChange)="zoom.set($event)" />
 
   @if (pendingDeleteImage() !== null) {
-    <div class="modal-backdrop no-print" (mousedown)="cancelDeleteImage()">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Confirmar remoção de imagem" (mousedown)="$event.stopPropagation()">
-        <h3>Remover imagem</h3>
-        <p>Tem certeza de que deseja remover esta imagem do documento?</p>
-        <div class="modal-actions">
-          <button type="button" class="btn-modal-secondary" (click)="cancelDeleteImage()">Cancelar</button>
-          <button type="button" class="btn-modal-danger" (click)="confirmDeleteImage()">Remover</button>
-        </div>
+    <app-modal-dialog heading="Remover imagem" label="Confirmar remoção de imagem" (dismissed)="cancelDeleteImage()">
+      <p class="modal-text">Tem certeza de que deseja remover esta imagem do documento?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-secondary" (click)="cancelDeleteImage()">Cancelar</button>
+        <button type="button" class="btn-modal-danger" (click)="confirmDeleteImage()">Remover</button>
       </div>
-    </div>
+    </app-modal-dialog>
   }
 
   @if (pendingDeleteTable() !== null) {
-    <div class="modal-backdrop no-print" (mousedown)="cancelDeleteTable()">
-      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Confirmar remoção de tabela" (mousedown)="$event.stopPropagation()">
-        <h3>Remover tabela</h3>
-        <p>Tem certeza de que deseja remover esta tabela do documento?</p>
-        <div class="modal-actions">
-          <button type="button" class="btn-modal-secondary" (click)="cancelDeleteTable()">Cancelar</button>
-          <button type="button" class="btn-modal-danger" (click)="confirmDeleteTable()">Remover</button>
-        </div>
+    <app-modal-dialog heading="Remover tabela" label="Confirmar remoção de tabela" (dismissed)="cancelDeleteTable()">
+      <p class="modal-text">Tem certeza de que deseja remover esta tabela do documento?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-secondary" (click)="cancelDeleteTable()">Cancelar</button>
+        <button type="button" class="btn-modal-danger" (click)="confirmDeleteTable()">Remover</button>
       </div>
-    </div>
+    </app-modal-dialog>
   }
 
   @if (dialog(); as current) {
-    <div class="modal-backdrop no-print" (mousedown)="closeDialog()">
-      <div class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="current.title" (mousedown)="$event.stopPropagation()">
-        <h3>{{ current.title }}</h3>
-        @if (current.kind === 'link') {
-          <form class="modal-form" (ngSubmit)="submitLink()">
+    <app-modal-dialog [heading]="current.title" (dismissed)="closeDialog()">
+      @if (current.kind === 'link') {
+        <form class="modal-form" (ngSubmit)="submitLink()">
+          <label>
+            Endereço
+            <input
+                type="url"
+                name="linkUrl"
+                autocomplete="off"
+                [ngModel]="linkUrl()"
+                (ngModelChange)="linkUrl.set($event); linkError.set('')">
+          </label>
+          @if (linkNeedsText()) {
             <label>
-              Endereço
+              Texto a exibir
               <input
-                  type="url"
-                  name="linkUrl"
-                  autocomplete="off"
-                  [ngModel]="linkUrl()"
-                  (ngModelChange)="linkUrl.set($event); linkError.set('')">
+                type="text"
+                name="linkText"
+                autocomplete="off"
+                placeholder="Opcional"
+                [ngModel]="linkText()"
+                (ngModelChange)="linkText.set($event)">
             </label>
-            @if (linkNeedsText()) {
-              <label>
-                Texto a exibir
-                <input
-                  type="text"
-                  name="linkText"
-                  autocomplete="off"
-                  placeholder="Opcional"
-                  [ngModel]="linkText()"
-                  (ngModelChange)="linkText.set($event)">
-              </label>
-            }
-            @if (linkError()) {
-              <p class="modal-error" role="alert">{{ linkError() }}</p>
-            }
-            <div class="modal-actions">
-              <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
-              <button type="submit" class="btn-modal-primary">{{ current.confirmLabel }}</button>
-            </div>
-          </form>
-        } @else {
-          <p>{{ current.message }}</p>
+          }
+          @if (linkError()) {
+            <p class="modal-text modal-error" role="alert">{{ linkError() }}</p>
+          }
           <div class="modal-actions">
-            @if (current.kind === 'confirm') {
-              <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
-            }
-            <button type="button" [class]="current.danger ? 'btn-modal-danger' : 'btn-modal-primary'" (click)="confirmDialog()">
-              {{ current.confirmLabel }}
-            </button>
+            <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
+            <button type="submit" class="btn-modal-primary">{{ current.confirmLabel }}</button>
           </div>
-        }
-      </div>
-    </div>
+        </form>
+      } @else {
+        <p class="modal-text">{{ current.message }}</p>
+        <div class="modal-actions">
+          @if (current.kind === 'confirm') {
+            <button type="button" class="btn-modal-secondary" (click)="closeDialog()">Cancelar</button>
+          }
+          <button type="button" [class]="current.danger ? 'btn-modal-danger' : 'btn-modal-primary'" (click)="confirmDialog()">
+            {{ current.confirmLabel }}
+          </button>
+        </div>
+      }
+    </app-modal-dialog>
   }
 </div>
