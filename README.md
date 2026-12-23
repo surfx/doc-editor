@@ -2,6 +2,8 @@
 
 Editor de **documento contínuo (fluxo de texto corrido)** construído em **Angular v22** (Signals, Zoneless, Standalone).
 
+![doc editor](/assets/doc_editor.png)
+
 Diferente de um editor em blocos separados, aqui você digita livremente em uma folha A4 contínua e pode inserir **no meio de qualquer frase**:
 - **Campos preenchíveis inline (`input`)** — ex.: *"O representante legal, `[Nome]`, inscrito no CPF `[CPF]`..."*
 - **Campos/trechos opcionais inline ou em bloco** — aparecem como botões discretos (`+ Fiador`, `+ Cláusula de Multa`). Ao clicar, expandem para preenchimento; quando ocultos ou vazios, **somem automaticamente** no modo *Visualização Limpa* e na impressão/PDF.
