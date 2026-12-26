@@ -28,30 +28,44 @@ export function buildImageWidgetHtml(id: string, src: string, alt: string): stri
 </div><p><br></p>`;
 }
 
-/** Campo preenchível inline */
-export function buildInlineInputHtml(id: string, label: string): string {
-  const safe = escapeHtml(label);
-  return `<span class="inline-input-widget" contenteditable="false" data-field-id="${id}" data-label="${safe}" data-type="inline-input">` +
-    `<input type="text" placeholder="${safe}..." /></span>&nbsp;`;
+export interface OptionalOptions {
+  enabled?: boolean;
+  text?: string;
+  attrs?: string;
 }
 
-/** Campo opcional inline ou em bloco (começa desativado) */
-export function buildOptionalHtml(kind: 'inline' | 'block', id: string, label: string): string {
+/** Campo opcional inline ou em bloco (começa desativado, salvo `enabled`); `attrs` recebe atributos extras já escapados */
+export function buildOptionalHtml(kind: 'inline' | 'block', id: string, label: string, options: OptionalOptions = {}): string {
+  const { enabled = false, text = '', attrs: extra = '' } = options;
   const safe = escapeHtml(label);
   const lower = escapeHtml(label.toLowerCase());
-  const attrs = `contenteditable="false" data-field-id="${id}" data-label="${safe}"`;
+  const value = escapeHtml(text);
+  const attrs = `contenteditable="false" data-field-id="${id}" data-label="${safe}"${extra ? ` ${extra}` : ''}`;
+  const hiddenToggle = enabled ? ' style="display:none;"' : '';
+  const bodyDisplay = enabled ? (kind === 'inline' ? 'inline-flex' : 'block') : 'none';
   if (kind === 'inline') {
-    return `<span class="optional-widget" ${attrs} data-type="optional-inline" data-enabled="false">` +
-      `<button type="button" class="optional-toggle-btn">+ ${safe}</button>` +
-      '<span class="optional-body" style="display:none;">' +
-      `<input type="text" placeholder="Digite ${lower}..." />` +
+    return `<span class="optional-widget" ${attrs} data-type="optional-inline" data-enabled="${enabled}">` +
+      `<button type="button" class="optional-toggle-btn"${hiddenToggle}>+ ${safe}</button>` +
+      `<span class="optional-body" style="display:${bodyDisplay};">` +
+      `<input type="text" placeholder="Digite ${lower}..." value="${value}" />` +
       '<button type="button" class="optional-hide-btn">ocultar</button></span></span>&nbsp;';
   }
-  return `<div class="optional-widget is-block" ${attrs} data-type="optional-block" data-enabled="false">` +
-    `<button type="button" class="optional-toggle-btn">+ Adicionar: ${safe}</button>` +
-    '<div class="optional-body" style="display:none;">' +
-    `<div class="optional-header"><span>${safe} (Ativo)</span><button type="button" class="optional-hide-btn">Ocultar</button></div>` +
-    `<textarea rows="3" placeholder="Redija o texto de ${lower}..."></textarea></div></div><p><br></p>`;
+  return `<div class="optional-widget is-block" ${attrs} data-type="optional-block" data-enabled="${enabled}">` +
+    `<button type="button" class="optional-toggle-btn"${hiddenToggle}>+ Adicionar: ${safe}</button>` +
+    `<div class="optional-body" style="display:${bodyDisplay};">` +
+    `<div class="optional-header"><span>${safe} (${enabled ? 'Ativo' : 'Oculto: não entra na peça'})</span><button type="button" class="optional-hide-btn">Ocultar</button></div>` +
+    `<textarea rows="3" placeholder="Redija o texto de ${lower}...">${value}</textarea></div></div><p><br></p>`;
+}
+
+/** Campo aberto do gerador de peças: input de uma linha ou, em parágrafo, textarea; `attrs` já vem escapado */
+export function buildOpenFieldHtml(id: string, label: string, maxLength: number, paragraph: boolean, attrs: string): string {
+  const safe = escapeHtml(label);
+  const limit = maxLength > 0 ? ` maxlength="${maxLength}"` : '';
+  const base = `contenteditable="false" data-field-id="${id}" data-label="${safe}" data-type="inline-input" ${attrs}`;
+  if (paragraph) {
+    return `<div class="inline-input-widget is-block" ${base}><textarea rows="3"${limit} placeholder="${safe}..."></textarea></div><p><br></p>`;
+  }
+  return `<span class="inline-input-widget" ${base}><input type="text"${limit} placeholder="${safe}..." /></span>&nbsp;`;
 }
 
 export const PAGE_BREAK_HTML =
@@ -62,4 +76,38 @@ export function buildColumnsBlockHtml(id: string, count: number): string {
   const cells = Array.from({ length: count }, (_, i) => `<div class="column-cell" data-col-index="${i}"><p><br></p></div>`).join('');
   return `<div class="columns-block" data-columns-id="${id}" data-columns="${count}" ` +
     `style="grid-template-columns:repeat(${count}, minmax(0, 1fr));">${cells}</div>`;
+}
+
+const CONTINUED_SELECTOR = '[data-continued="true"]';
+
+/** Texto de um widget em bloco (campo aberto com parágrafo ou área opcional) */
+export function getBlockWidgetText(widget: HTMLElement): string {
+  const area = widget.querySelector('textarea');
+  return area?.value ?? area?.textContent ?? '';
+}
+
+export function setBlockWidgetText(widget: HTMLElement, text: string): void {
+  const area = widget.querySelector('textarea');
+  if (!area) return;
+  area.value = text;
+  area.textContent = text;
+}
+
+/**
+ * Junta de volta os widgets em bloco que o paginador dividiu entre páginas: as partes seguintes
+ * (data-continued) voltam para o primeiro widget com o mesmo data-field-id.
+ */
+export function mergeContinuedWidgets(html: string): string {
+  if (!html.includes('data-continued')) return html;
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  holder.querySelectorAll<HTMLElement>(CONTINUED_SELECTOR).forEach(part => {
+    const first = holder.querySelector<HTMLElement>(`[data-field-id="${part.getAttribute('data-field-id')}"]:not([data-continued])`);
+    if (first) {
+      setBlockWidgetText(first, `${getBlockWidgetText(first)}\n${getBlockWidgetText(part)}`);
+      first.querySelector('textarea')?.style.removeProperty('height');
+    }
+    part.remove();
+  });
+  return holder.innerHTML;
 }

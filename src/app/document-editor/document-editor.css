@@ -100,14 +100,18 @@
   font-weight: 500;
 }
 
-.info-box {
-  margin-top: 12px;
-  padding: 10px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  border-radius: 6px;
-  font-size: 12px;
+/* Botões de ação (não inserem nada no documento): sólidos e neutros, diferentes dos de inserção */
+.comp-btn.action-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  text-align: center;
+  box-shadow: 0 1px 2px #0f172a14;
+}
+
+.comp-btn.action-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .editor-area {
@@ -159,24 +163,30 @@
   cursor: text;
 }
 
+/* Cabeçalho e rodapé ficam nas margens da folha, fora da área editável do corpo */
 .page-sheet-footer {
-  margin-top: 10px;
-  padding-top: 8px;
+  position: absolute;
+  left: 20mm;
+  right: 20mm;
+  bottom: 4mm;
+  padding-top: 4px;
   border-top: 1px solid #e2e8f0;
   font-size: 11px;
   color: #64748b;
   text-align: center;
 }
 .page-sheet-header {
-  margin-bottom: 10px;
-  padding-bottom: 8px;
+  position: absolute;
+  top: 6mm;
+  left: 20mm;
+  right: 20mm;
+  padding-bottom: 4px;
   border-bottom: 1px solid #e2e8f0;
   font-size: 11px;
   color: #64748b;
 }
 
 .hf {
-  position: relative;
   min-height: 26px;
   border-radius: 3px;
 }
@@ -419,10 +429,16 @@
 
   .page-sheet-footer {
     border-top: 1px solid #cbd5e1 !important;
+    left: 15mm;
+    right: 15mm;
+    bottom: 3mm;
   }
 
   .page-sheet-header {
     border-bottom: 1px solid #cbd5e1 !important;
+    top: 4mm;
+    left: 15mm;
+    right: 15mm;
   }
 
   .hf {
@@ -455,6 +471,7 @@
     display: none !important;
   }
   .inline-input-widget input,
+  .inline-input-widget textarea,
   .optional-body input,
   .optional-body textarea {
     border: none !important;

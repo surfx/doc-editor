@@ -25,7 +25,7 @@ button {
 .doc-surface {
   outline: none;
   font-size: 14px;
-  line-height: 1.75;
+  line-height: 1.5;
   color: #1e293b;
 }
 
@@ -44,7 +44,7 @@ button {
 }
 
 .doc-surface p {
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 .doc-surface ul,
@@ -97,12 +97,134 @@ button {
   outline: none;
 }
 
-.inline-input-widget input:focus {
+.inline-input-widget.is-block {
+  display: block;
+  margin: 8px 0;
+}
+
+.inline-input-widget textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #eff6ff;
+  border: 1px dashed #60a5fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  min-height: 4.5em;
+  outline: none;
+}
+
+.inline-input-widget input:focus,
+.inline-input-widget textarea:focus {
   border-style: solid;
   border-color: #2563eb;
   background: #ffffff;
 }
 
+
+/* Etiquetas do gerador de peças (campo do sistema, condicional e repetição), com os metadados em data-ppe-* */
+.ppe-token {
+  --ppe-color: #4f46e5;
+  --ppe-soft: #eef2ff;
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 1px 3px;
+  border: 1px solid color-mix(in srgb, var(--ppe-color) 35%, white);
+  border-radius: 6px;
+  background: var(--ppe-soft);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: all;
+  cursor: default;
+  overflow: hidden;
+}
+
+.ppe-token .ppe-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  background: var(--ppe-color);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.ppe-token .ppe-name {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  color: color-mix(in srgb, var(--ppe-color) 80%, black);
+  font-weight: 500;
+}
+
+.ppe-token.ppe-k-secampo {
+  --ppe-color: #7c3aed;
+  --ppe-soft: #f5f3ff;
+}
+
+.ppe-token.ppe-k-repeticao {
+  --ppe-color: #0d9488;
+  --ppe-soft: #f0fdfa;
+}
+
+/* A etiqueta de fim fica só com contorno para parecer o par da etiqueta de início */
+.ppe-token.ppe-close {
+  background: #ffffff;
+  border-style: dashed;
+}
+
+.ppe-token.ppe-close .ppe-tag {
+  background: var(--ppe-soft);
+  color: var(--ppe-color);
+}
+
+@media print {
+  .ppe-token {
+    border: 0;
+    background: transparent;
+  }
+
+  .ppe-token .ppe-tag,
+  .ppe-token .ppe-name {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
+}
+
+/* Área desativada: continua visível, esmaecida, e um clique em qualquer ponto a reativa (some na pré-visualização e na impressão) */
+.optional-widget[data-enabled="false"] {
+  cursor: pointer;
+}
+
+.optional-widget[data-enabled="false"] .optional-toggle-btn,
+.optional-widget[data-enabled="false"] .optional-hide-btn {
+  display: none !important;
+}
+
+.optional-widget[data-enabled="false"] .optional-body {
+  display: block !important;
+  opacity: .45;
+  border-left-color: #94a3b8;
+}
+
+.optional-widget:not(.is-block)[data-enabled="false"] .optional-body {
+  display: inline-flex !important;
+}
+
+.optional-widget[data-enabled="false"] .optional-body input,
+.optional-widget[data-enabled="false"] .optional-body textarea {
+  pointer-events: none;
+}
 
 /* Campo opcional (inline ou bloco) */
 .optional-widget {
@@ -137,6 +259,7 @@ button {
 }
 
 .optional-body {
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -159,6 +282,11 @@ button {
   font-size: 11px;
   font-weight: 600;
   color: #1d4ed8;
+}
+
+.optional-body input,
+.optional-body textarea {
+  cursor: text;
 }
 
 .optional-hide-btn {
@@ -189,7 +317,20 @@ button {
   border-radius: 4px;
   padding: 6px 8px;
   background: #ffffff;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  min-height: 4.5em;
+}
+
+/* Continuação de um widget em bloco dividido pelo paginador: sem cabeçalho nem botão de alternar */
+[data-continued="true"] .optional-header,
+[data-continued="true"] .optional-toggle-btn {
+  display: none;
+}
+
+[data-continued="true"] {
+  margin-top: 0;
 }
 
 /* Bloco de conteúdo em colunas lado a lado */
@@ -353,7 +494,8 @@ button {
 }
 
 
-.preview-mode .inline-input-widget input {
+.preview-mode .inline-input-widget input,
+.preview-mode .inline-input-widget textarea {
   background: transparent;
   border: none;
   padding: 0;
@@ -418,6 +560,7 @@ button {
     display: none !important;
   }
   .inline-input-widget input,
+  .inline-input-widget textarea,
   .optional-body input,
   .optional-body textarea {
     border: none !important;

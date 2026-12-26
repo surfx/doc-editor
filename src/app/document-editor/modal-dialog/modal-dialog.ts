@@ -11,5 +11,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 export class ModalDialog {
   readonly heading = input.required<string>();
   readonly label = input<string>();
+  readonly wide = input(false);
   readonly dismissed = output<void>();
 }

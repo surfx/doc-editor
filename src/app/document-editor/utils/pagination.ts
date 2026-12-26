@@ -1,3 +1,5 @@
+import { getBlockWidgetText, setBlockWidgetText } from './widget-html';
+
 const EMPTY_PAGE = '<p><br></p>';
 const OVERFLOW_TOLERANCE_PX = 2;
 const MEANINGFUL_CONTENT = 'img,table,hr,.page-break,[data-field-id]';
@@ -23,6 +25,32 @@ function createMeasurer(): HTMLElement {
   return sheet;
 }
 
+function isSplittableWidget(node: Node): node is HTMLElement {
+  return node instanceof HTMLElement && node.matches('.is-block[data-field-id]')
+    && !!node.querySelector('textarea') && node.getAttribute('data-enabled') !== 'false';
+}
+
+function fitTextarea(widget: HTMLElement): void {
+  const area = widget.querySelector('textarea');
+  if (!area) return;
+  area.style.height = 'auto';
+  area.style.height = `${area.scrollHeight}px`;
+}
+
+/** Maior quantidade de linhas (de 1 a max) que cabe na página; 0 se nem uma linha couber */
+function linesThatFit(widget: HTMLElement, lines: string[], max: number, overflows: () => boolean): number {
+  let low = 0;
+  let high = max;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    setBlockWidgetText(widget, lines.slice(0, mid).join('\n'));
+    fitTextarea(widget);
+    if (overflows()) high = mid - 1;
+    else low = mid;
+  }
+  return low;
+}
+
 /**
  * Divide o HTML em páginas medindo cada bloco de nível superior em uma folha invisível.
  * O conteúdo da página corrente fica na folha de medição, sem clonagens repetidas.
@@ -43,6 +71,36 @@ export function splitHtmlIntoPages(fullHtml: string): string[] {
     content.innerHTML = '';
   };
 
+  /** Widget em bloco com texto longo: começa numa página e continua na seguinte, linha a linha */
+  const placeSplittable = (first: HTMLElement): void => {
+    let widget = first;
+    let lines = getBlockWidgetText(widget).split('\n');
+    for (;;) {
+      content.appendChild(widget);
+      fitTextarea(widget);
+      if (!overflows()) return;
+      const fit = lines.length > 1 ? linesThatFit(widget, lines, lines.length - 1, overflows) : 0;
+      if (fit === 0) {
+        setBlockWidgetText(widget, lines.join('\n'));
+        fitTextarea(widget);
+        if (isPageEmpty() || content.children.length === 1) {
+          flushPage();
+          return;
+        }
+        content.removeChild(widget);
+        flushPage();
+        continue;
+      }
+      setBlockWidgetText(widget, lines.slice(0, fit).join('\n'));
+      fitTextarea(widget);
+      flushPage();
+      lines = lines.slice(fit);
+      widget = widget.cloneNode(true) as HTMLElement;
+      widget.setAttribute('data-continued', 'true');
+      setBlockWidgetText(widget, lines.join('\n'));
+    }
+  };
+
   try {
     for (const node of Array.from(source.childNodes)) {
       if (node instanceof HTMLElement && node.matches('[data-page-break="true"]')) {
@@ -51,6 +109,11 @@ export function splitHtmlIntoPages(fullHtml: string): string[] {
         continue;
       }
       if (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim()) continue;
+
+      if (isSplittableWidget(node)) {
+        placeSplittable(node);
+        continue;
+      }
 
       const wasEmpty = isPageEmpty();
       content.appendChild(node);

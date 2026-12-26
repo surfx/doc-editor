@@ -68,7 +68,6 @@ const ICONS: Record<string, string> = {
   columnBreak: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v3M12 10v4M12 17v3"/><path d="M6 9h3M6 12.5h3M15 9h3M15 12.5h3"/>',
   breaks: '<path d="M7 3h10v6H7z"/><path d="M3 13h3M9 13h2M13 13h2M18 13h3"/><path d="M7 17h10v4H7z"/>',
   find: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/>',
-  panel: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/>',
   unlink: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>'
     + '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4 4l16 16"/>',
   edit: '<path d="m4 20 1-4.5L16.5 4a2 2 0 0 1 3 3L8 18.5z"/><path d="m14.5 6 3.5 3.5"/>',

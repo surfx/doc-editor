@@ -1,0 +1,67 @@
+.peca-form { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.peca-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #475569; }
+.peca-form small { color: #64748b; font-weight: 400; }
+.peca-form input[type="text"],
+.peca-form input[type="search"],
+.peca-form input[type="number"],
+.peca-form select,
+.peca-form textarea {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #0f172a;
+  font-family: inherit;
+}
+.peca-form input:focus,
+.peca-form select:focus,
+.peca-form textarea:focus { outline: 2px solid #6b7280; outline-offset: 0; border-color: #6b7280; }
+.peca-check { flex-direction: row !important; align-items: flex-start; gap: 8px !important; }
+.peca-check input { margin-top: 2px; }
+.peca-picker { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; height: 340px; }
+.peca-groups { display: flex; flex-direction: column; gap: 2px; overflow: auto; padding-right: 8px; border-right: 1px solid #e2e8f0; }
+.peca-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+}
+.peca-group:hover { background: #f1f5f9; }
+.peca-group.active { background: #374151; color: #fff; }
+.peca-group small { font-size: 11px; opacity: .7; }
+.peca-list { display: flex; flex-direction: column; gap: 2px; overflow: auto; min-width: 0; }
+.peca-list h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; color: #64748b; letter-spacing: .04em; }
+.peca-list h5 { margin: 10px 0 2px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #334155; background: #f1f5f9; border-radius: 4px; }
+.peca-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+}
+.peca-item-name { font-weight: 500; }
+.peca-item:hover { background: #f1f5f9; }
+.peca-item code { color: #64748b; font-size: 11px; }
+.peca-empty, .peca-hint { font-size: 12px; color: #64748b; }
+.peca-error { font-size: 12px; color: #b91c1c; }
+.peca-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.peca-primary,
+.peca-secondary { padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.peca-primary { border: 1px solid #374151; background: #374151; color: #fff; }
+.peca-primary:hover { background: #1f2937; }
+.peca-secondary { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
+.peca-secondary:hover { background: #e2e8f0; }

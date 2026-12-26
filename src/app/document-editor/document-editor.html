@@ -11,29 +11,61 @@
       [blockFormat]="blockFormat()"
       [fontName]="fontName()"
       [fontSize]="fontSize()"
-      [canBreakColumn]="canBreakColumn()"
-      [sidebarOpen]="showSidebar()"/>
+      [canBreakColumn]="canBreakColumn()"/>
   <input #jsonOpen type="file" accept=".json,application/json" hidden (change)="onJsonFileSelected($event)" />
   <input #localImage type="file" accept="image/*" hidden (change)="onImageSelected($event); localImage.value = ''" />
 
   <div class="workspace">
     <!-- Painel Lateral -->
-    @if (viewMode() !== 'json' && showSidebar()) {
+    @if (viewMode() !== 'json') {
       <aside class="sidebar no-print">
         <div class="sidebar-section">
-          <h4>Inserir na posição do cursor</h4>
-          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertInlineInput('Nome do Representante')">
-            + Input Inline no texto
+          <h4>Gerador de peças: campos</h4>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:campo' })">
+            + Campo do sistema
           </button>
-          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertOptional('inline', 'Fiador / Avalista')">
-            + Campo Opcional (Inline)
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:aberto' })">
+            + Campo aberto
           </button>
-          <button class="comp-btn" (mousedown)="$event.preventDefault(); insertOptional('block', 'Cláusula de Multa')">
-            + Cláusula Opcional (Bloco)
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:abertoParagrafo' })">
+            + Campo aberto com parágrafo
           </button>
-          <div class="info-box">
-            Campos opcionais ativos: <strong>{{ activeOptionalCount() }}</strong>
-          </div>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:delegacia' })">
+            + Seleção de delegacia
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:usuario' })">
+            + Seleção de usuário
+          </button>
+        </div>
+        <div class="sidebar-section">
+          <h4>Gerador de peças: áreas (envolvem a seleção)</h4>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:opcional' })">
+            + Área opcional
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:opcionalDesmarcada' })">
+            + Área opcional desmarcada
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:secampo' })">
+            + Área condicional (se preenchido)
+          </button>
+          <button class="comp-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:lista' })">
+            + Repetição de lista
+          </button>
+        </div>
+        <div class="sidebar-section">
+          <h4>Gerador de peças: geração</h4>
+          @if (pecaModelo() === null) {
+            <button class="comp-btn action-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:gerar' })">
+              Gerar peça
+            </button>
+          } @else {
+            <button class="comp-btn action-btn" (mousedown)="$event.preventDefault(); voltarAoModelo()">
+              Voltar ao modelo
+            </button>
+          }
+          <button class="comp-btn action-btn" (mousedown)="$event.preventDefault(); runToolbar({ name: 'peca:exportar' })">
+            Exportar modelo (marcações PPE)
+          </button>
         </div>
       </aside>
     }
@@ -109,7 +141,15 @@
           <button type="button" (click)="insertHeaderFooterField('total')" title="Inserir total de páginas">Total de páginas</button>
           <button type="button" class="hf-close" (click)="finishHeaderFooterEdit()" title="Concluir edição (Esc)">Concluir</button>
         </div>
-        <div class="hf-editor" contenteditable="true" spellcheck="true" [innerHTML]="headerFooterDraft()"></div>
+        <div
+            class="hf-editor"
+            contenteditable="true"
+            spellcheck="true"
+            [innerHTML]="headerFooterDraft()"
+            (click)="onSurfaceClick($event)"
+            (contextmenu)="onTableContextMenu($event)"
+            (keyup)="saveSelection()"
+            (mouseup)="saveSelection()"></div>
       </ng-template>
 
       <template id="initial-document-template">
@@ -247,6 +287,13 @@
         <button type="button" class="btn-modal-danger" (click)="confirmDeleteTable()">Remover</button>
       </div>
     </app-modal-dialog>
+  }
+
+  @if (pecaRequest(); as request) {
+    <app-peca-dialogs
+        [request]="request"
+        (insert)="insertPeca($event)"
+        (dismissed)="closePecaDialog()"/>
   }
 
   @if (dialog(); as current) {

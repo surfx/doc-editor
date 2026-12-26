@@ -1,5 +1,5 @@
 <div class="modal-backdrop no-print" (mousedown)="dismissed.emit()">
-  <div class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="label() ?? heading()" (mousedown)="$event.stopPropagation()">
+  <div class="modal-card" [class.wide]="wide()" role="dialog" aria-modal="true" [attr.aria-label]="label() ?? heading()" (mousedown)="$event.stopPropagation()">
     <h3>{{ heading() }}</h3>
     <ng-content />
   </div>

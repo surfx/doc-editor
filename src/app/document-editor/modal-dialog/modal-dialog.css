@@ -25,3 +25,5 @@
 }
 
 @media print { :host { display: none !important; } }
+
+.modal-card.wide { width: min(760px, 100%); }

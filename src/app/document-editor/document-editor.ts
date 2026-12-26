@@ -2,9 +2,10 @@ import { DocumentToolbar, ToolbarCommand } from './toolbar/document-toolbar';
 import { DocumentStatus } from './status/document-status';
 import { FloatingToolbars } from './floating-toolbars/floating-toolbars';
 import { ModalDialog } from './modal-dialog/modal-dialog';
+import { PecaDialogs } from './peca-dialogs/peca-dialogs';
 import { createId, escapeHtml, sanitizeImportedHtml } from './utils/html-utils';
 import {
-  PAGE_BREAK_HTML, buildColumnsBlockHtml, buildImageWidgetHtml, buildInlineInputHtml, buildOptionalHtml
+  PAGE_BREAK_HTML, buildColumnsBlockHtml, buildImageWidgetHtml, mergeContinuedWidgets
 } from './utils/widget-html';
 import {
   HeaderFooterField, buildFieldHtml, isHeaderFooterEmpty, renderHeaderFooter, toEditableTemplate, DEFAULT_FOOTER_HTML
@@ -13,7 +14,7 @@ import { splitHtmlIntoPages } from './utils/pagination';
 import * as columnsDom from './utils/columns-dom';
 import * as tableDom from './utils/table-dom';
 import { DocumentHistory } from './utils/document-history';
-import { buildDocumentJson, buildImportText, downloadJson, parseDocumentJson, setTitleWhilePrinting } from './utils/document-io';
+import { buildDocumentJson, buildImportText, downloadJson, downloadText, parseDocumentJson, setTitleWhilePrinting } from './utils/document-io';
 import {
   insertRichTextHtml, readBlockFormat, readFontName, readFontSize, readFormatState, runRichTextCommand
 } from './utils/rich-text';
@@ -26,6 +27,9 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExtractedField } from './models/document.model';
+import { PecaGeracao, PecaInsertion, PecaRequest, PecaValues } from './models/peca.model';
+import { PecaCatalogService } from './utils/peca-catalog.service';
+import { analyzeTemplate, buildInsertionHtml, resolveTemplate, toPpeTemplate } from './utils/peca-tokens';
 import { ColumnsAction, ColumnsToolbarState, LinkToolbarState, TableAction, TableTarget } from './models/floating.model';
 
 const MAX_DOM_RETRIES = 20;
@@ -38,6 +42,17 @@ const EXEC_COMMANDS = [
 ];
 
 const LINE_HEIGHTS = ['1', '1.5'];
+
+/** Inserções diretas (sem janela); os nomes são gerados porque servem apenas de identificação */
+const PECA_DIRECT_COMMANDS: Record<string, (id: string) => PecaInsertion> = {
+  'peca:aberto': id => ({ kind: 'ABERTO', args: [id, '50'] }),
+  'peca:abertoParagrafo': id => ({ kind: 'ABERTO_PARAGRAFO', args: [id, '500'] }),
+  'peca:delegacia': id => ({ kind: 'SELECAO', args: ['delegacias_uf', id] }),
+  'peca:usuario': id => ({ kind: 'SELECAO', args: ['usuarios_uf', id] }),
+  'peca:opcional': id => ({ kind: 'OPCIONAL', args: [id] }),
+  'peca:opcionalDesmarcada': id => ({ kind: 'OPCIONAL_DESMARCADA', args: [id] }),
+  'peca:secampo': id => ({ kind: 'SECAMPO', args: [id] })
+};
 const LINE_BLOCKS = 'p, h1, h2, h3, h4, li, blockquote, pre';
 
 type HeaderFooterKind = 'header' | 'footer';
@@ -56,7 +71,7 @@ interface DocPage { index: number; html: string; }
 @Component({
   selector: 'app-document-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, DocumentToolbar, DocumentStatus, FloatingToolbars, ModalDialog],
+  imports: [CommonModule, FormsModule, DocumentToolbar, DocumentStatus, FloatingToolbars, ModalDialog, PecaDialogs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './document-editor.html',
   styleUrl: './document-editor.css'
@@ -74,7 +89,6 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   readonly fontSize = signal('');
   readonly canBreakColumn = signal(false);
   readonly zoom = signal(100);
-  readonly showSidebar = signal(false);
   readonly searchStatus = signal('');
   /** Contagem recalculada com debounce: reler o HTML inteiro a cada tecla seria caro em documentos longos */
   readonly wordCount = signal(0);
@@ -112,13 +126,17 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
       case 'savePdf': this.savePdf(); return;
       case 'saveJson': this.exportJson(); return;
       case 'print': this.printDocument(); return;
+      case 'peca:exportar': this.exportPecaModelo(); return;
       case 'edit': this.setMode('edit'); return;
       case 'preview': this.setMode('preview'); return;
       case 'json': this.setMode('json'); return;
-      case 'sidebar': this.showSidebar.update(v => !v); return;
     }
     if (this.viewMode() !== 'edit') return;
-    if (this.headerFooterEdit() && !this.isTextFormatCommand(name)) return;
+    if (this.headerFooterEdit() && !this.isTextFormatCommand(name) && name !== 'table') return;
+    if (name.startsWith('peca:')) {
+      this.runPecaCommand(name);
+      return;
+    }
     switch (name) {
       case 'undo': this.undo(); return;
       case 'redo': this.redo(); return;
@@ -178,10 +196,6 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   readonly rawHtml = signal<string>('');
   readonly extractedFields = signal<ExtractedField[]>([]);
 
-  readonly activeOptionalCount = computed(() =>
-    this.extractedFields().filter(f => f.type !== 'inline-input' && f.enabled).length
-  );
-
   /** Menu de contexto da tabela (clique direito): guarda também o alvo clicado */
   readonly contextMenu = signal<TableTarget | null>(null);
 
@@ -227,6 +241,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   private paginationTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly pecaCatalogo = inject(PecaCatalogService);
   readonly headerHtml = signal('');
   readonly footerHtml = signal(DEFAULT_FOOTER_HTML);
   /** Cabeçalho/rodapé em edição (duplo clique) e o rascunho exibido no editor */
@@ -504,7 +519,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   private readonly onSelectionChange = (): void => {
     const sel = window.getSelection();
     const anchor = sel?.anchorNode;
-    if (!anchor || !this.getEditorRoots().some(root => root.contains(anchor))) return;
+    if (!anchor || !this.getSelectableRoots().some(root => root.contains(anchor))) return;
     this.saveSelection();
     if (this.viewMode() !== 'edit') return;
 
@@ -572,7 +587,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
-      const roots = this.getEditorRoots();
+      const roots = this.getSelectableRoots();
       if (roots.some(root => root.contains(range.commonAncestorContainer))) {
         this.savedRange = range.cloneRange();
       }
@@ -603,6 +618,10 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
 
   /** Aplica o espaçamento entre linhas a todos os blocos tocados pela seleção */
   applyLineHeight(value: string): void {
+    this.applyToSelectedBlocks(blocks => blocks.forEach(block => { block.style.lineHeight = value; }));
+  }
+
+  private applyToSelectedBlocks(apply: (blocks: HTMLElement[]) => void): void {
     const root = this.getActiveRoot();
     if (!root) return;
     this.focusEditorWithoutScroll(root);
@@ -613,10 +632,93 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     const range = selection.getRangeAt(0);
     const blocks = Array.from(root.querySelectorAll<HTMLElement>(LINE_BLOCKS)).filter(block => range.intersectsNode(block));
     const targets = blocks.length ? blocks : [this.blockAt(selection.anchorNode)].filter((block): block is HTMLElement => !!block);
-    targets.forEach(block => { block.style.lineHeight = value; });
+    apply(targets);
     this.onSelectionChange();
     this.captureSnapshot();
     this.scheduleHistoryPush();
+  }
+
+  // ---- Gerador de peças ----
+
+  readonly pecaRequest = signal<PecaRequest | null>(null);
+
+  private runPecaCommand(name: string): void {
+    const direct = PECA_DIRECT_COMMANDS[name];
+    if (direct) {
+      this.saveSelection();
+      this.insertPeca(direct(createId('campo')));
+      return;
+    }
+    this.saveSelection();
+    if (name === 'peca:campo') this.pecaRequest.set({ type: 'campo' });
+    if (name === 'peca:lista') this.pecaRequest.set({ type: 'lista' });
+    if (name === 'peca:gerar') this.generatePeca();
+  }
+
+  /** Exporta sempre o modelo: na peça gerada, é o modelo de origem, não o texto já resolvido */
+  private exportPecaModelo(): void {
+    const modelo = this.pecaModelo() ?? this.rawHtml();
+    downloadText(toPpeTemplate(modelo), `${this.docTitle().trim() || 'modelo'}.html`, 'text/html');
+  }
+
+  closePecaDialog(): void {
+    this.pecaRequest.set(null);
+    this.getActiveRoot()?.focus({ preventScroll: true });
+  }
+
+  /** Insere a marcação no cursor; áreas (com fechamento) envolvem o texto selecionado */
+  insertPeca(insertion: PecaInsertion): void {
+    this.pecaRequest.set(null);
+    this.insertHtmlAtCursor(buildInsertionHtml(insertion, this.selectedHtml()));
+  }
+
+  /** Modelo (com as marcações) de que a peça atual foi gerada; permite voltar a editá-lo; a peça gerada abre só para leitura */
+  readonly pecaModelo = signal<string | null>(null);
+
+  /**
+   * Gera a peça direto, sem perguntas: campos do sistema e repetições vêm do serviço REST (registro de exemplo do PPE);
+   * sem o serviço, áreas condicionais aparecem, repetições valem 1 e campos do sistema ficam vazios
+   */
+  async generatePeca(): Promise<void> {
+    const modelo = this.rawHtml();
+    const { params, errors } = analyzeTemplate(modelo);
+    if (errors.length) {
+      this.showAlert(errors.join('\n'));
+      return;
+    }
+    const geracao = await this.pecaCatalogo.montarGeracao(params).catch((): PecaGeracao | null => null);
+    if (!geracao) this.showAlert('Serviço de dados do PPE indisponível (npm start). A peça foi gerada sem os dados do registro.');
+    const values: PecaValues = geracao?.values ?? Object.fromEntries(params.map(param => [param.key, param.defaultValue]));
+    this.setMode('edit');
+    this.loadDocument(this.pecaHtml(resolveTemplate(modelo, values, geracao?.itens)), this.headerHtml(), this.footerHtml());
+    // setMode('preview') capturaria o DOM ainda antigo e desfaria a troca; o DOM é atualizado em loadDocument
+    this.viewMode.set('preview');
+    this.pecaModelo.set(modelo);
+  }
+
+  voltarAoModelo(): void {
+    const modelo = this.pecaModelo();
+    if (modelo === null) return;
+    this.setMode('edit');
+    this.loadDocument(this.pecaHtml(modelo), this.headerHtml(), this.footerHtml());
+    this.pecaModelo.set(null);
+  }
+
+  /** HTML da peça sanitizado; peça sem conteúdo vira um parágrafo vazio em vez de erro de importação */
+  private pecaHtml(html: string): string {
+    return sanitizeImportedHtml(html) || '<p><br></p>';
+  }
+
+  private selectedHtml(): string {
+    const root = this.getActiveRoot();
+    if (!root) return '';
+    this.focusEditorWithoutScroll(root);
+    this.restoreSelection();
+    const range = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : null;
+    if (!range || range.collapsed || !root.contains(range.commonAncestorContainer)) return '';
+    const holder = document.createElement('div');
+    holder.append(range.cloneContents());
+    return holder.innerHTML;
   }
 
   undo(): void {
@@ -641,6 +743,28 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     if (el && !el.closest('table') && !el.closest('li')) {
       runRichTextCommand('formatBlock', 'P');
     }
+    this.captureSnapshot();
+    this.scheduleHistoryPush();
+  }
+
+  /** Decide se o clique ativa (true), oculta (false) ou não altera (null) a área opcional; clicar no corpo, fora dos campos, alterna e, com a área oculta, qualquer clique reativa */
+  private optionalClickAction(target: HTMLElement, widget: HTMLElement): boolean | null {
+    if (widget.getAttribute('data-enabled') !== 'true') return true;
+    if (target.closest('.optional-hide-btn')) return false;
+    if (target.closest('input, textarea, button')) return null;
+    return target.closest('.optional-body') ? false : null;
+  }
+
+  private setOptionalEnabled(widget: HTMLElement, enabled: boolean): void {
+    const block = widget.classList.contains('is-block');
+    const body = widget.querySelector<HTMLElement>('.optional-body');
+    const toggle = widget.querySelector<HTMLElement>('.optional-toggle-btn');
+    widget.setAttribute('data-enabled', String(enabled));
+    if (body) body.style.display = enabled ? (block ? 'block' : 'inline-flex') : 'none';
+    if (toggle) toggle.style.display = enabled ? 'none' : 'inline-flex';
+    const title = widget.querySelector('.optional-header span');
+    if (title) title.textContent = `${widget.getAttribute('data-label') ?? ''} (${enabled ? 'Ativo' : 'Oculto: não entra na peça'})`;
+    if (enabled) widget.querySelector<HTMLElement>('input, textarea')?.focus();
     this.captureSnapshot();
     this.scheduleHistoryPush();
   }
@@ -681,35 +805,9 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const toggleBtn = target.closest('.optional-toggle-btn') as HTMLElement | null;
-    const hideBtn = target.closest('.optional-hide-btn') as HTMLElement | null;
-
-    if (toggleBtn) {
-      const widget = toggleBtn.closest('.optional-widget') as HTMLElement | null;
-      if (widget) {
-        widget.setAttribute('data-enabled', 'true');
-        toggleBtn.style.display = 'none';
-        const body = widget.querySelector('.optional-body') as HTMLElement | null;
-        if (body) body.style.display = widget.classList.contains('is-block') ? 'block' : 'inline-flex';
-        const input = widget.querySelector('input, textarea') as HTMLInputElement | HTMLTextAreaElement | null;
-        input?.focus();
-        this.captureSnapshot();
-        this.scheduleHistoryPush();
-      }
-    }
-
-    if (hideBtn) {
-      const widget = hideBtn.closest('.optional-widget') as HTMLElement | null;
-      if (widget) {
-        widget.setAttribute('data-enabled', 'false');
-        const body = widget.querySelector('.optional-body') as HTMLElement | null;
-        const btn = widget.querySelector('.optional-toggle-btn') as HTMLElement | null;
-        if (body) body.style.display = 'none';
-        if (btn) btn.style.display = 'inline-flex';
-        this.captureSnapshot();
-        this.scheduleHistoryPush();
-      }
-    }
+    const optional = this.viewMode() === 'edit' ? target.closest<HTMLElement>('.optional-widget') : null;
+    const optionalAction = optional ? this.optionalClickAction(target, optional) : null;
+    if (optional && optionalAction !== null) this.setOptionalEnabled(optional, optionalAction);
 
     const cell = target.closest('td, th') as HTMLElement | null;
     const table = target.closest('table') as HTMLTableElement | null;
@@ -733,8 +831,9 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     this.hideColumnsToolbar();
   }
 
-  onSurfaceInput(_event?: Event): void {
+  onSurfaceInput(event?: Event): void {
     if (this.isPaginating) return;
+    this.autoGrowTextarea(event?.target);
     const sel = window.getSelection();
     const node = sel?.anchorNode as Node | null;
     const el = (node instanceof HTMLElement ? node : node?.parentElement) ?? null;
@@ -745,21 +844,17 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     this.schedulePagination();
   }
 
+  /** Alternativa ao `field-sizing: content` para navegadores sem suporte: a caixa cresce com o texto, sem barra de rolagem */
+  private autoGrowTextarea(target: EventTarget | null | undefined): void {
+    if (!(target instanceof HTMLTextAreaElement)) return;
+    target.style.height = 'auto';
+    target.style.height = `${target.scrollHeight}px`;
+  }
+
   onSurfaceFocus(event: FocusEvent): void {
     this.finishHeaderFooterEdit();
     const page = (event.currentTarget as HTMLElement | null);
     if (page?.dataset['pageIndex']) this.activePageIndex = Number(page.dataset['pageIndex']) || 0;
-  }
-
-  /** Insere um campo preenchível inline na posição do cursor */
-  insertInlineInput(label = 'Campo'): void {
-    this.insertHtmlAtCursor(buildInlineInputHtml(createId('fld'), label));
-  }
-
-  /** Insere um campo opcional inline ou em bloco na posição do cursor */
-  insertOptional(kind: 'inline' | 'block', label?: string): void {
-    const finalLabel = label || (kind === 'inline' ? 'Observação Opcional' : 'Cláusula Opcional');
-    this.insertHtmlAtCursor(buildOptionalHtml(kind, createId('opt'), finalLabel));
   }
 
   /** Insere uma tabela em branco (colunas × linhas) */
@@ -903,6 +998,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
 
   private finishBlockInsertion(caretTarget: HTMLElement): void {
     this.placeCaretAtStart(caretTarget);
+    if (this.headerFooterEdit()) return;
     this.captureSnapshot();
     this.scheduleHistoryPush();
     this.repaginatePreservingCaret();
@@ -910,7 +1006,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private placeCaretAtStart(target: HTMLElement): void {
-    const root = target.closest('.page-content') as HTMLElement | null;
+    const root = target.closest('.page-content, .hf-editor') as HTMLElement | null;
     if (!root) return;
     this.focusEditorWithoutScroll(root);
     const range = document.createRange();
@@ -1143,7 +1239,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private allTables(): HTMLTableElement[] {
-    return this.getEditorRoots().flatMap(root => Array.from(root.querySelectorAll<HTMLTableElement>('table')));
+    return this.getSelectableRoots().flatMap(root => Array.from(root.querySelectorAll<HTMLTableElement>('table')));
   }
 
   confirmDeleteTable(): void {
@@ -1362,7 +1458,15 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     return (this.editorSurfaces?.toArray() ?? []).map(r => r.nativeElement);
   }
 
+  /** Páginas do documento e, durante a edição, o editor de cabeçalho/rodapé */
+  private getSelectableRoots(): HTMLElement[] {
+    const headerFooter = this.headerFooterEdit() ? this.headerFooterEditor() : null;
+    return headerFooter ? [...this.getEditorRoots(), headerFooter] : this.getEditorRoots();
+  }
+
   private getActiveRoot(): HTMLElement | null {
+    const headerFooter = this.headerFooterEdit() ? this.headerFooterEditor() : null;
+    if (headerFooter) return headerFooter;
     const roots = this.getEditorRoots();
     if (roots.length === 0) return null;
     const sel = window.getSelection();
@@ -1377,7 +1481,8 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private getDocumentHtmlFromDom(): string {
-    return this.getEditorRoots().map(r => r.innerHTML.replace(/ class="image-widget selected"/g, ' class="image-widget"')).join('');
+    const html = this.getEditorRoots().map(r => r.innerHTML.replace(/ class="image-widget selected"/g, ' class="image-widget"')).join('');
+    return mergeContinuedWidgets(html);
   }
 
   private selectImageWidget(widget: HTMLElement): void {
@@ -1524,12 +1629,18 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private importJsonText(text: string): void {
+    this.pecaModelo.set(null);
     const result = parseDocumentJson(text);
     if (!result.ok) {
       this.showAlert(result.error);
       return;
     }
     const { html, headerHtml, footerHtml } = result.document;
+    this.loadDocument(html, headerHtml, footerHtml);
+  }
+
+  /** Troca o conteúdo do documento já sanitizado, sem passar pelo formato JSON de importação */
+  private loadDocument(html: string, headerHtml: string, footerHtml: string): void {
     this.headerFooterEdit.set(null);
     this.headerHtml.set(headerHtml);
     this.footerHtml.set(footerHtml);
@@ -1575,7 +1686,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private restoreSelection(): void {
-    if (!this.savedRange) return;
+    if (!this.savedRange || !this.savedRange.commonAncestorContainer.isConnected) return;
     const sel = window.getSelection();
     if (sel) {
       sel.removeAllRanges();
@@ -1590,6 +1701,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   onSurfaceBlur(event: FocusEvent): void {
+    if (this.pecaRequest()) return;
     const next = event.relatedTarget;
     if (next instanceof Element && next.closest('app-document-toolbar, app-document-status, .toolbar, .sidebar, .page-content')) return;
     this.schedulePagination();
@@ -1759,8 +1871,13 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
         const id = el.getAttribute('data-field-id') || '';
         const label = el.getAttribute('data-label') || 'Campo';
         const type = (el.getAttribute('data-type') as ExtractedField['type']) || 'inline-input';
-        const enabled = type === 'inline-input' ? true : el.getAttribute('data-enabled') === 'true';
+        const enabled = type === 'inline-input' || type.startsWith('ppe-') ? true : el.getAttribute('data-enabled') === 'true';
         const inputEl = el.querySelector('input, textarea') as HTMLInputElement | HTMLTextAreaElement | null;
+        const previous = fields[fields.length - 1];
+        if (el.getAttribute('data-continued') === 'true' && previous?.id === id) {
+          previous.value = `${previous.value}\n${inputEl?.value ?? ''}`;
+          return;
+        }
         fields.push({
           id,
           label,

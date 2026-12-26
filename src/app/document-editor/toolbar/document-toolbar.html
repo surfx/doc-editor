@@ -452,11 +452,6 @@
           <button
               type="button"
               class="rb"
-              [class.on]="sidebarOpen()"
-              (click)="command('sidebar')"><app-icon name="panel" [size]="28" /><span>Painel Lateral</span></button>
-          <button
-              type="button"
-              class="rb"
               [class.on]="mode() === 'json'"
               (click)="command('json')"><app-icon name="json" [size]="28" /><span>JSON</span></button>
         </div>

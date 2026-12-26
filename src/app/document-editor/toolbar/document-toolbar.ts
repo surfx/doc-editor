@@ -24,7 +24,6 @@ export class DocumentToolbar {
   readonly fontName = input('');
   readonly fontSize = input('');
   readonly canBreakColumn = input(false);
-  readonly sidebarOpen = input(false);
   readonly titleChange = output<string>();
   readonly tool = output<ToolbarCommand>();
   readonly search = output<string>();

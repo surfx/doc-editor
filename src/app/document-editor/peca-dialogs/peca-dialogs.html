@@ -1,0 +1,77 @@
+@switch (request().type) {
+  @case ('campo') {
+    <app-modal-dialog heading="Inserir campo" [wide]="true" (dismissed)="dismissed.emit()">
+      <div class="peca-form">
+        <input
+            type="search"
+            name="pecaSearch"
+            autocomplete="off"
+            placeholder="Buscar campo..."
+            aria-label="Buscar campo"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)">
+        <div class="peca-picker">
+          <nav class="peca-groups" aria-label="Grupos de campos">
+            <button type="button" class="peca-group" [class.active]="!activeGroup()" (click)="selectGroup('')">
+              <span>Todos os grupos</span>
+              <small>{{ total() }}</small>
+            </button>
+            @for (group of groups(); track group.grupo) {
+              <button type="button" class="peca-group" [class.active]="activeGroup() === group.grupo" (click)="selectGroup(group.grupo)">
+                <span>{{ group.grupo }}</span>
+                <small>{{ group.campos.length }}</small>
+              </button>
+            }
+          </nav>
+          <div class="peca-list" role="list">
+            @for (group of sections(); track group.grupo) {
+              @if (!activeGroup()) {
+                <h4>{{ group.grupo }}</h4>
+              }
+              @for (secao of group.secoes; track $index) {
+                @if (secao.titulo) {
+                  <h5>{{ secao.titulo }}</h5>
+                }
+                @for (campo of secao.campos; track campo.id) {
+                  <button type="button" class="peca-item" role="listitem" (click)="pickCampo(campo.id)">
+                    <span class="peca-item-name">{{ campo.descricao }}</span>
+                    <code>{{ campo.id }}</code>
+                  </button>
+                }
+              }
+            } @empty {
+              <p class="peca-empty">Nenhum campo encontrado.</p>
+            }
+          </div>
+        </div>
+        <div class="peca-actions">
+          <button type="button" class="peca-secondary" (click)="dismissed.emit()">Cancelar</button>
+        </div>
+      </div>
+    </app-modal-dialog>
+  }
+
+  @case ('lista') {
+    <app-modal-dialog heading="Repetição de lista" (dismissed)="dismissed.emit()">
+      <form class="peca-form" (ngSubmit)="submitLista()">
+        <label>
+          Lista
+          <select name="pecaList" [ngModel]="selectedList()" (ngModelChange)="selectList($event)">
+            @for (grupo of listas(); track grupo.grupo) {
+              <optgroup [label]="grupo.grupo">
+                @for (item of grupo.listas; track item.id) {
+                  <option [value]="item.id">{{ item.descricao }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+        <p class="peca-hint">Se houver texto selecionado, ele será repetido para cada item da lista.</p>
+        <div class="peca-actions">
+          <button type="button" class="peca-secondary" (click)="dismissed.emit()">Cancelar</button>
+          <button type="submit" class="peca-primary">Inserir</button>
+        </div>
+      </form>
+    </app-modal-dialog>
+  }
+}
